@@ -261,7 +261,7 @@ $("start").onclick=()=>{
 };
 $("me").onclick=()=>{drawer(false);$("name").value=name||"";$("hello").hidden=false};
 </script>
-<script src="https://accounts.google.com/gsi/client" async defer><\/script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 function handleGoogleLogin(resp){
   try{
@@ -274,4 +274,4 @@ function handleGoogleLogin(resp){
     setName(n);$("name").value=n;$("hello").hidden=true;
   }catch(e){}
 }
-<\/script>
+</script>
