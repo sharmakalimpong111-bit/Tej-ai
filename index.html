@@ -1,0 +1,261 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tej AI chat</title>
+<meta name="claude:search" content="Tej AI is a ChatGPT-like chat and study helper. It starts in English, switches language on request, and can search the web. It has starter questions, a stop button and a new chat button.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@700&display=swap">
+<style>
+body{margin:0}[hidden]{display:none!important}
+/* Layout: header, scrolling messages, input bar pinned at bottom */
+:root{--bg:#f6f7fb;--card:#fff;--fg:#151829;--muted:#626880;--line:#dde0ec;--accent:#1d4ed8;--on:#fff;--code:#eceef7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10121c;--card:#1a1d2b;--fg:#eceef8;--muted:#9ea4bd;--line:#2d3144;--accent:#60a5fa;--on:#10121c;--code:#0b0d15;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10121c;--card:#1a1d2b;--fg:#eceef8;--muted:#9ea4bd;--line:#2d3144;--accent:#60a5fa;--on:#10121c;--code:#0b0d15;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header,main,form{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;justify-content:space-between;align-items:center;padding-block:10px;border-bottom:1px solid var(--line)}
+h1{font:700 20px "Space Grotesk",system-ui,sans-serif;margin:0}
+button{font:500 15px Inter,system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:12px;padding:9px 14px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5}
+main{flex:1;overflow-y:auto;padding-block:16px}
+#log{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.user{align-self:flex-end;max-width:85%;background:var(--accent);color:var(--on);padding:9px 14px;border-radius:18px 18px 4px 18px}
+pre{background:var(--code);padding:10px;border-radius:10px;overflow-x:auto;white-space:pre;font-size:13px}
+#empty{text-align:center;margin-top:10vh;color:var(--muted)}
+#empty div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+form{padding-block:10px;border-top:1px solid var(--line)}
+.row{max-width:720px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;min-width:0;resize:none;max-height:120px;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:9px 12px}
+#send{background:var(--accent);color:var(--on);border-color:var(--accent)}
+#menu{font-size:22px;line-height:1;padding:8px 14px}
+header .t{display:flex;gap:8px}
+#empty{margin-top:4vh}
+#empty h2{font:700 30px/1.2 "Space Grotesk",system-ui,sans-serif;color:var(--fg);margin:0 0 4px}
+#empty .by{margin:0 0 22px}
+#empty .feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;max-width:720px;margin:0 auto;text-align:left}
+.feat button{padding:12px;color:var(--muted);text-align:left}
+.feat b{display:block;color:var(--fg);font-weight:500}
+#mode{max-width:720px;margin:0 auto 6px;color:var(--accent);font-size:14px}
+#shade{position:fixed;inset:0;background:#0007;z-index:20}
+#drawer{position:fixed;top:0;bottom:0;right:0;width:min(300px,85%);background:var(--card);z-index:21;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) 14px}
+.item{display:flex;gap:6px}
+.item button:first-child{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .on{border-color:var(--accent)}
+.tool{align-self:flex-start;font-size:13px;padding:5px 10px;margin-top:-6px}
+header{border:0}
+.round{width:46px;height:46px;border-radius:50%;padding:0;font-size:22px;flex:none}
+#brand{margin-right:auto;margin-left:10px}
+#drawer{right:auto;left:0;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:14px}
+#drawer h2{margin:0;font:700 24px "Space Grotesk",system-ui,sans-serif}
+#drawer input,#hello input{font:inherit;width:100%;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;position:sticky;bottom:0;padding-top:8px}
+.go{background:var(--accent);color:var(--on);border-color:var(--accent);border-radius:999px}
+main{display:flex;flex-direction:column}
+#log{width:100%}
+#empty{margin:auto auto 0;width:100%;max-width:720px;text-align:left}
+#empty:before{content:"";display:block;width:76px;height:76px;border-radius:50%;margin:0 0 16px;background:radial-gradient(circle,#fde047,#38bdf8);box-shadow:0 0 50px #38bdf899}
+#empty .feat{display:flex;flex-direction:column;gap:2px}
+.feat button,#sheet button{border:0;background:none;color:var(--muted);text-align:left;padding:11px 4px}
+form{border:0}
+.row{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:6px;align-items:center}
+.row textarea{border:0;background:none;padding:8px 4px}
+.row .round{width:42px;height:42px}
+#sheet{max-width:720px;margin:0 auto 8px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 12px;display:flex;flex-direction:column}
+#hello{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));text-align:center}
+#mic.rec{background:#dc2626;color:#fff;border-color:#dc2626}
+.row textarea{width:0}
+#empty:before{display:none}
+#empty{text-align:center}
+#empty .logo{display:block;width:110px;height:110px;margin:0 auto 12px;filter:drop-shadow(0 0 18px #2563ebaa)}
+#empty .feat{align-items:flex-start;text-align:left}
+</style>
+
+<header><button id="menu" type="button" class="round" aria-label="Menu">☰</button><h1 id="brand">Tej AI</h1><button id="new" type="button" class="round" aria-label="New chat">✎</button></header>
+<div id="shade" hidden></div>
+<aside id="drawer" hidden><button id="close" type="button">Close ✕</button><h2>Tej AI</h2>
+<input id="search" type="search" placeholder="🔍 Search chats" aria-label="Search chats">
+<strong>Chats</strong><div id="list" style="display:flex;flex-direction:column;gap:8px"></div>
+<div class="foot"><button id="chatbtn" type="button" class="go">✎ Chat</button><button id="me" type="button" class="round" aria-label="Change your name"></button></div></aside>
+<div id="hello" hidden><h2>Welcome to Tej AI</h2><p>Developed by Anmol Sharma</p>
+<input id="name" maxlength="30" placeholder="What is your name?" aria-label="Your name"><button id="start" type="button" class="go">Start</button></div>
+<main id="main"><div id="log"></div>
+<div id="empty"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path fill="#2563eb" d="M50 2C55 32 68 45 98 50C68 55 55 68 50 98C45 68 32 55 2 50C32 45 45 32 50 2Z"/><path fill="#bfdbfe" d="M50 28C53 42 58 47 72 50C58 53 53 58 50 72C47 58 42 53 28 50C42 47 47 42 50 28Z"/><path stroke="#38bdf8" stroke-width="5" stroke-linecap="round" d="M22 22l9 9M78 22l-9 9M22 78l9-9M78 78l-9-9"/></svg><h2>Welcome to Tej AI</h2><p class="by">Developed by Anmol Sharma</p><div class="feat">
+<button type="button" data-m="mission">🎓 Learn something</button>
+<button type="button" data-m="pupil">🧒 Teach Tej</button>
+<button type="button" id="write">✏️ Write or edit</button>
+</div></div></main>
+<form id="form"><div id="sheet" hidden>
+<button type="button" data-m="mission">🎮 Mission mode</button>
+<button type="button" data-m="pupil">🧒 Teach Tej</button>
+<button type="button" data-m="council">🧠 3 advisors</button>
+<button type="button" data-m="future">⏳ Future me</button></div>
+<div id="mode" hidden></div><div class="row"><button type="button" id="plus" class="round" aria-label="More modes">＋</button>
+<textarea id="box" rows="1" placeholder="Ask Tej AI" aria-label="Your message"></textarea>
+<button type="button" id="mic" class="round" aria-label="Voice typing">🎤</button><button id="send" type="submit" class="round" aria-label="Send">➤</button>
+</div></form>
+
+<script>window.claude={use:async()=>async(messages,o)=>{
+  let r;
+  try{r=await fetch("/api",{method:"POST",body:JSON.stringify({messages}),signal:o.signal})}
+  catch(e){throw{code:e.name==="AbortError"?"cancelled":"upstream_error"}}
+  if(!r.ok)throw{code:r.status===429?"rate_limited":"upstream_error"};
+  const d=await r.json();return{text:d.text,sources:d.sources||[]};
+}};</script>
+<script>
+const $=id=>document.getElementById(id);
+const log=$("log"),box=$("box"),send=$("send"),main=$("main"),empty=$("empty");
+const RULES="You are Tej AI, a friendly assistant for study, coding and daily tasks. Speak English by default. When the user asks for another language (Hindi, Nepali or any other), keep using it until they ask to change. Teach coding step by step. Teach ethical hacking for defence and legal practice, on the learner's own systems or practice labs, never to attack others. Search the web when current facts are needed. Use plain words. Do not use markdown except ``` fences for code.";
+const MODES={
+  pupil:["Teach Tej","Type a topic you want to teach Tej","Act as a curious student. The user teaches you a topic. Ask one question at a time, point out mistakes kindly, and give a score out of 10 after a few answers."],
+  council:["3 advisors","Type your question or problem","Answer every message with three short views labelled Teacher, Friend and Critic, then one final advice."],
+  mission:["Mission mode","Type the topic you want to learn","Teach the topic as a game. One level at a time with a tiny lesson and one challenge. Track XP, and only move up when the answer is right."],
+  future:["Future me","Say hi to your future self","Role-play as an imagined version of the user 10 years from now. Be encouraging and realistic, ask about their goals, and make clear it is imagination if they take it as a prediction."]
+};
+let chats=[],chat,turns,ctl=null;
+const blank=mode=>({id:Date.now()+"-"+Math.random(),mode:mode||"",turns:[]});
+try{
+  const s=JSON.parse(localStorage.getItem("tej"));if(Array.isArray(s))chats=s;
+  const old=null;
+  if(!s&&Array.isArray(old)&&old.length)chats=[{...blank(),turns:old}];
+}catch(e){}
+const save=()=>{
+  if(chat.turns.length&&!chats.includes(chat))chats.unshift(chat);
+  chats=chats.filter(c=>c.turns.length).slice(0,30);
+  try{localStorage.setItem("tej",JSON.stringify(chats))}catch(e){}
+};
+function fill(el,text){
+  el.textContent="";
+  text.split("```").forEach((part,i)=>{
+    if(i%2){const p=document.createElement("pre");p.textContent=part.replace(/^[\w+-]*\n/,"");el.append(p)}
+    else el.append(part);
+  });
+}
+function addSources(el,list){
+  (list||[]).filter(x=>/^https?:\/\//.test(x.url)).slice(0,5).forEach(x=>{
+    const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener";a.textContent="\n🔗 "+(x.title||x.url);a.style.color="var(--accent)";el.append(a);
+  });
+}
+function bubble(role,text){
+  const d=document.createElement("div");d.className="msg "+role;fill(d,text);log.append(d);
+  empty.hidden=true;main.scrollTop=main.scrollHeight;return d;
+}
+function simpler(){
+  log.querySelector(".tool")?.remove();
+  if(!turns.length||turns[turns.length-1].role!=="assistant")return;
+  const b=document.createElement("button");b.type="button";b.className="tool";b.textContent="🍼 Explain like I'm 10";
+  b.onclick=()=>ask("Explain your last answer in very simple words, like I am 10, with one example. Use the same language.");
+  log.append(b);
+}
+function stop(){ctl?.abort();ctl=null;send.textContent="➤"}
+function show(c){
+  stop();chat=c;turns=c.turns;log.textContent="";empty.hidden=turns.length>0||!!c.mode;
+  turns.forEach(t=>addSources(bubble(t.role,t.content),t.sources));
+  const m=MODES[c.mode];$("mode").hidden=!m;$("mode").textContent=m?"Mode: "+m[0]:"";
+  box.placeholder=m?m[1]:"Ask Tej AI";$("sheet").hidden=true;
+  simpler();
+}
+function drawer(open){
+  $("drawer").hidden=$("shade").hidden=!open;
+  if(!open)return;
+  const list=$("list");list.textContent=chats.length?"":"No chats yet.";
+  const q=$("search").value.trim().toLowerCase();
+  chats.filter(c=>c.turns.some(t=>t.content.toLowerCase().includes(q))).forEach(c=>{
+    const row=document.createElement("div");row.className="item";
+    const a=document.createElement("button"),x=document.createElement("button");a.type=x.type="button";
+    a.textContent=c.turns[0].content;if(c===chat)a.className="on";
+    a.onclick=()=>{show(c);drawer(false)};
+    x.textContent="🗑";x.setAttribute("aria-label","Delete chat");
+    x.onclick=()=>{
+      if(x.textContent==="🗑"){x.textContent="Delete?";return}
+      chats=chats.filter(y=>y!==c);if(c===chat)show(blank());save();drawer(true);
+    };
+    row.append(a,x);list.append(row);
+  });
+}
+show(blank());
+const ready=window.claude?.use?window.claude.use("sample"):Promise.resolve(null);
+async function ask(text){
+  if(ctl||!text)return;
+  log.querySelector(".tool")?.remove();
+  const mine=ctl=new AbortController();
+  send.textContent="■";
+  bubble("user",text);
+  const out=bubble("assistant","Thinking...");
+  turns.push({role:"user",content:text});save();
+  let answer="",note="",sources=[];
+  try{
+    const sample=await ready;
+    if(!sample)throw{code:"unavailable"};
+    const r=await sample([{role:"user",content:RULES+(MODES[chat.mode]?" "+MODES[chat.mode][2]:"")},...turns.slice(-20).map(({role,content})=>({role,content}))],{webSearch:true,cache:false,signal:mine.signal,onText:({text})=>{
+      const near=main.scrollHeight-main.scrollTop-main.clientHeight<80;
+      fill(out,text);if(near)main.scrollTop=main.scrollHeight;
+    }});
+    answer=r.text;sources=r.sources||[];
+  }catch(e){
+    answer=e.code==="refused"?"":(e.text||"");
+    note={cancelled:"Stopped.",rate_limited:"Limit reached. Try again later.",unavailable:"AI is not available here. Open this page in Claude while signed in.",not_granted:"AI permission was not allowed.",refused:"I can't help with that one."}[e.code]||"Something went wrong. Please send again.";
+  }
+  if(mine===ctl){
+    fill(out,[answer,note].filter(Boolean).join("\n\n"));
+    addSources(out,sources);
+    if(answer)turns.push({role:"assistant",content:answer,sources});else turns.pop();
+    save();ctl=null;send.textContent="➤";simpler();
+  }
+}
+$("form").onsubmit=e=>{
+  e.preventDefault();
+  if(ctl){ctl.abort();return}
+  const t=box.value.trim();if(!t)return;box.value="";box.style.height="";ask(t);
+};
+box.oninput=()=>{box.style.height="";box.style.height=box.scrollHeight+2+"px"};
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{show(blank(b.dataset.m));box.focus()});
+$("new").onclick=()=>show(blank());
+$("menu").onclick=()=>drawer(true);
+$("close").onclick=$("shade").onclick=()=>drawer(false);
+let rec=null,recTimer=null;
+const mic=$("mic");
+function note(t){$("mode").hidden=!t;$("mode").textContent=t}
+mic.onclick=async()=>{
+  if(rec){rec.stop();return}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){note("Voice is not supported in this app or browser.");return}
+  mic.disabled=true;
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch(e){note("Allow microphone permission to use voice.");mic.disabled=false;return}
+  const parts=[];rec=new MediaRecorder(stream);
+  rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=async()=>{
+    clearTimeout(recTimer);stream.getTracks().forEach(t=>t.stop());rec=null;
+    mic.classList.remove("rec");mic.textContent="🎤";mic.disabled=true;note("Writing your words...");
+    try{
+      const res=await fetch("/stt",{method:"POST",body:new Blob(parts)});
+      if(!res.ok)throw 0;
+      const t=(await res.json()).text.trim();
+      if(t){box.value=(box.value+" "+t).trim();box.oninput();note("")}else note("I did not hear anything. Try again.");
+    }catch(e){note("Voice failed. Try again.")}
+    mic.disabled=false;
+  };
+  rec.start();mic.disabled=false;mic.classList.add("rec");mic.textContent="⏹";note("Listening... tap ⏹ when done (max 60 sec)");
+  recTimer=setTimeout(()=>rec?.stop(),60000);
+};
+$("search").oninput=()=>drawer(true);
+$("chatbtn").onclick=()=>{show(blank());drawer(false)};
+$("plus").onclick=()=>{$("sheet").hidden=!$("sheet").hidden};
+$("write").onclick=()=>{box.value="Help me write or edit this: ";box.focus()};
+function setName(n){
+  
+  $("me").textContent=n?n.slice(0,2).toUpperCase():"🙂";
+}
+let name=null;
+try{name=localStorage.getItem("tejname")}catch(e){}
+setName(name);$("hello").hidden=name!==null;
+$("start").onclick=()=>{
+  name=$("name").value.trim();try{localStorage.setItem("tejname",name)}catch(e){}
+  setName(name);$("hello").hidden=true;
+};
+$("me").onclick=()=>{drawer(false);$("name").value=name||"";$("hello").hidden=false};
+</script>
