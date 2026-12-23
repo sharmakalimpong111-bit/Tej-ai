@@ -124,7 +124,6 @@ function stopSpeak(){if(window.speechSynthesis)speechSynthesis.cancel();if(speak
 function speak(text,btn){
   if(!window.speechSynthesis){note("Listen is not supported in this app or browser.");return}
   stopSpeak();
-  if(!btn)return;
   const t=String(text).replace(/```[\w+-]*\n?/g," ").replace(/```/g,"").replace(/https?:\/\/\S+/g," link ");
   const u=new SpeechSynthesisUtterance(t);
   const hi=/[\u0900-\u097F]/.test(t);
@@ -133,7 +132,7 @@ function speak(text,btn){
   if(v)u.voice=v;
   u.onend=u.onerror=()=>{if(btn&&speakingBtn===btn){speakingBtn=null;btn.textContent="🔊 Listen"}};
   speechSynthesis.onvoiceschanged=()=>{};
-  speakingBtn=btn;btn.textContent="⏹ Stop";
+  if(btn){speakingBtn=btn;btn.textContent="⏹ Stop"}
   speechSynthesis.speak(u);
 }
 const blank=mode=>({id:Date.now()+"-"+Math.random(),mode:mode||"",turns:[]});
@@ -228,7 +227,7 @@ async function ask(text){
     answer=r.text;sources=r.sources||[];
   }catch(e){
     answer=e.code==="refused"?"":(e.text||"");
-    note={cancelled:"Stopped.",rate_limited:"Limit reached. Try again later.",unavailable:"AI is not available here. Open this page in Claude while signed in.",not_granted:"AI permission was not allowed.",refused:"I can't help with that one."}[e.code]||"Something went wrong. Please send again.";
+    note={cancelled:"Stopped.",rate_limited:"Limit reached. Try again later.",unavailable:"AI is not available right now. Please try again in a little while.",not_granted:"AI permission was not allowed.",refused:"I can't help with that one."}[e.code]||"Something went wrong. Please send again.";
   }
   if(mine===ctl){
     fill(out,[answer,note].filter(Boolean).join("\n\n"));
