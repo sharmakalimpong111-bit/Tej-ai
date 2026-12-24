@@ -401,6 +401,7 @@ $("start").onclick=()=>{
 };
 $("me").onclick=()=>{drawer(false);$("name").value=name||"";$("hello").hidden=false};
 $("guestbtn").onclick=()=>{$("authbtns").hidden=true;$("namelogin").hidden=false;try{$("name").focus()}catch(e){}};
+if(location.protocol==="file:"){var g1=document.getElementById("g_id_onload"),g2=document.querySelector(".g_id_signin");if(g1)g1.remove();if(g2)g2.remove();var gbtn=document.createElement("button");gbtn.type="button";gbtn.className="go";gbtn.textContent="Continue with Google";gbtn.onclick=function(){try{location.href="intent://tejai.sharmakalimpong111-277.workers.dev/#Intent;scheme=https;action=android.intent.action.VIEW;end"}catch(e){}};var gab=document.getElementById("authbtns");if(gab)gab.insertBefore(gbtn,document.getElementById("guestbtn"));}
 const ab=$("auto");ab.textContent=auto?"Auto-speak: On":"Auto-speak: Off";
 ab.onclick=()=>{auto=!auto;try{localStorage.setItem("tejauto",auto?"1":"0")}catch(e){}
   ab.textContent=auto?"Auto-speak: On":"Auto-speak: Off";if(!auto)stopSpeak()};
