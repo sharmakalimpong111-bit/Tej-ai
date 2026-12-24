@@ -222,6 +222,7 @@ try{auto=localStorage.getItem("tejauto")==="1";mem=JSON.parse(localStorage.getIt
 const memSave=()=>{try{localStorage.setItem("tejmem",JSON.stringify(mem.slice(-20)))}catch(e){}};
 const natTts=()=>window.TejNative&&typeof window.TejNative.speak==="function"?window.TejNative:null;
 let natSpeaking=false;
+const ttsOK=()=>!!(window.speechSynthesis||natTts());
 function natStopTts(){try{const b=natTts();if(b&&natSpeaking)b.stop()}catch(e){}}
 window.tejTtsDone=()=>{natSpeaking=false;if(speakingBtn){speakingBtn.textContent="🔊 Listen";speakingBtn=null}};
 function stopSpeak(){natStopTts();if(window.speechSynthesis)speechSynthesis.cancel();natSpeaking=false;if(speakingBtn){speakingBtn.textContent="🔊 Listen";speakingBtn=null}}
@@ -269,7 +270,7 @@ function addSources(el,list){
 }
 function bubble(role,text){
   const d=document.createElement("div");d.className="msg "+role;fill(d,text);log.append(d);
-  if(role==="assistant"){
+  if(role==="assistant"&&ttsOK()){
     const b=document.createElement("button");b.type="button";b.className="tool listen";b.textContent="🔊 Listen";
     b.onclick=()=>{speakingBtn===b?stopSpeak():speak(d.textContent,b)};
     log.append(b);
@@ -340,7 +341,7 @@ async function ask(text){
   }
   if(mine===ctl){
     fill(out,[answer,note].filter(Boolean).join("\n\n"));
-    if(auto&&answer)speak(answer);
+    if(auto&&answer&&ttsOK())speak(answer);
     addSources(out,sources);
     if(answer)turns.push({role:"assistant",content:answer,sources});else turns.pop();
     save();ctl=null;send.textContent="➤";simpler();
