@@ -401,7 +401,7 @@ $("start").onclick=()=>{
 };
 $("me").onclick=()=>{drawer(false);$("name").value=name||"";$("hello").hidden=false};
 $("guestbtn").onclick=()=>{$("authbtns").hidden=true;$("namelogin").hidden=false;try{$("name").focus()}catch(e){}};
-if(location.protocol==="file:"){var g1=document.getElementById("g_id_onload"),g2=document.querySelector(".g_id_signin");if(g1)g1.remove();if(g2)g2.remove();var gbtn=document.createElement("button");gbtn.type="button";gbtn.className="go";gbtn.textContent="Continue with Google";gbtn.onclick=function(){try{location.href="intent://tejai.tejaiapp.workers.dev/#Intent;scheme=https;action=android.intent.action.VIEW;end"}catch(e){}};var gab=document.getElementById("authbtns");if(gab)gab.insertBefore(gbtn,document.getElementById("guestbtn"));}
+if(location.protocol==="file:"){var g1=document.getElementById("g_id_onload"),g2=document.querySelector(".g_id_signin");if(g1)g1.remove();if(g2)g2.remove();var gbtn=document.createElement("button");gbtn.type="button";gbtn.className="go";gbtn.textContent="Continue with Google";gbtn.onclick=function(){try{location.href="intent://tejai.tejaiapp.workers.dev/?applogin=1#Intent;scheme=https;action=android.intent.action.VIEW;end"}catch(e){}};var gab=document.getElementById("authbtns");if(gab)gab.insertBefore(gbtn,document.getElementById("guestbtn"));}
 const ab=$("auto");ab.textContent=auto?"Auto-speak: On":"Auto-speak: Off";
 ab.onclick=()=>{auto=!auto;try{localStorage.setItem("tejauto",auto?"1":"0")}catch(e){}
   ab.textContent=auto?"Auto-speak: On":"Auto-speak: Off";if(!auto)stopSpeak()};
@@ -426,7 +426,7 @@ function handleGoogleLogin(resp){
     var n=(p.name||p.email||"").trim();
     try{localStorage.setItem("tejname",n);
         localStorage.setItem("tejgoogle",JSON.stringify({email:p.email,picture:p.picture}));}catch(e){}
-    setName(n);$("name").value=n;$("hello").hidden=true;
+    setName(n);$("name").value=n;$("hello").hidden=true;lastCred=resp.credential;var sbShown=maybeSetup(p);if(appLogin&&!sbShown)sbReturn();
   }catch(e){}
 }
 </script>
@@ -458,4 +458,81 @@ let lang="auto";try{lang=localStorage.getItem("tejlang")||"auto"}catch(e){}
 const langNames={auto:"Auto",en:"English",hi:"हिंदी"};
 (function(){const lv=document.getElementById("langval");if(lv)lv.textContent=langNames[lang]||"Auto"})();
 $("langrow").onclick=()=>{lang=lang==="auto"?"en":lang==="en"?"hi":"auto";try{localStorage.setItem("tejlang",lang)}catch(e){}const lv=document.getElementById("langval");if(lv)lv.textContent=langNames[lang]||"Auto"};
+</script>
+
+<style>
+#setupbox{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+#setupbox .card{width:100%;max-width:420px;text-align:center;display:flex;flex-direction:column;gap:10px}
+#setupbox h2{font-size:22px;margin:0}
+#setupbox .hint{color:var(--muted);font-size:13.5px;margin:0}
+#sbemail{color:var(--muted);font-size:12.5px;margin:0;word-break:break-all}
+#setupbox input,#setupbox select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:var(--soft);color:var(--fg);box-sizing:border-box}
+#sbrow{display:flex;gap:8px}
+#sbrow select{min-width:0;flex:1}
+#sberr{color:#c5221f;font-size:13px;margin:0}
+#sbsave{background:var(--accent);color:#fff;border:none;border-radius:24px;padding:12px 22px;font-size:15px;font-weight:600}
+#sbskip{background:transparent;color:var(--muted);border:none;font-size:13px}
+</style>
+<div id='setupbox' hidden>
+<div class='card'>
+<h2>Customize your profile</h2>
+<p class='hint' id='sbfor'></p>
+<input id='sbname' maxlength='30' placeholder='Your name' aria-label='Your name'>
+<div id='sbrow'>
+<select id='sbd' aria-label='Day of birth'><option value=''>Day</option></select>
+<select id='sbm' aria-label='Month of birth'><option value=''>Month</option></select>
+<select id='sby' aria-label='Year of birth'><option value=''>Year</option></select>
+</div>
+<p id='sberr' hidden>Enter your name and a valid date of birth</p>
+<button id='sbsave' type='button'>Save</button>
+<button id='sbskip' type='button'>Skip for now</button>
+</div>
+</div>
+<script>
+var lastCred=null,appLogin=false;
+try{appLogin=new URLSearchParams(location.search).get('applogin')==='1'}catch(e){appLogin=false}
+var sbProfile=null;
+function maybeSetup(p){
+  try{
+    var k='tejprofile_'+(p.email||'');
+    var saved=null;
+    try{saved=JSON.parse(localStorage.getItem(k)||'null')}catch(e){saved=null}
+    if(saved)return false;
+    sbProfile=p||{};
+    $('setupbox').hidden=false;
+    var d=$('sbd'),m=$('sbm'),y=$('sby');
+    if(!d.options.length){
+      for(var i=1;i<=31;i++)d.appendChild(new Option(i,i));
+      var mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      for(var j=0;j<12;j++)m.appendChild(new Option(mn[j],j+1));
+      var ny=new Date().getFullYear();
+      for(var yy=ny;yy>=1920;yy--)y.appendChild(new Option(yy,yy));
+    }
+    $('sbname').value=String(p.name||p.email||'').trim();
+    $('sbfor').textContent=p.email?String(p.email):'';
+    return true;
+  }catch(e){return false}
+}
+function sbValid(){
+  var dd=$('sbd').value,mm=$('sbm').value,yy=$('sby').value,n=$('sbname').value.trim();
+  if(!n||!dd||!mm||!yy)return false;
+  var dt=new Date(Number(yy),Number(mm)-1,Number(dd));
+  if(dt.getFullYear()!==Number(yy)||dt.getMonth()!==Number(mm)-1||dt.getDate()!==Number(dd))return false;
+  if(dt>new Date())return false;
+  return true;
+}
+$('sbsave').onclick=function(){
+  if(!sbValid()){$('sberr').hidden=false;return}
+  var n=$('sbname').value.trim(),dd=$('sbd').value,mm=$('sbm').value,yy=$('sby').value;
+  var dob=yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0');
+  try{localStorage.setItem('tejprofile_'+(sbProfile&&sbProfile.email||''),JSON.stringify({name:n,dob:dob}))}catch(e){}
+  try{localStorage.setItem('tejname',n)}catch(e){}
+  name=n;setName(n);$('name').value=n;$('setupbox').hidden=true;
+  if(appLogin)sbReturn();
+};
+$('sbskip').onclick=function(){$('setupbox').hidden=true;if(appLogin)sbReturn()};
+function sbReturn(){
+  if(!lastCred)return;
+  try{location.href='tejai://login#t='+lastCred}catch(e){}
+}
 </script>
