@@ -104,14 +104,6 @@ button.srow:hover{background:var(--soft)}
 <button id="close" type="button" aria-label="Close">✕</button>
 <h2>Tej AI</h2>
 <input id="search" type="search" placeholder="Search chats" aria-label="Search chats">
-<nav class="navlist">
-<button type="button" data-m="pupil">Teach Tej</button>
-<button type="button" data-m="council">3 advisors</button>
-<button type="button" data-m="mission">Mission mode</button>
-<button type="button" data-m="future">Future me</button>
-<button type="button" id="write">Write or edit</button>
-</nav>
-<div class="sep"></div>
 <strong class="cap">Chats</strong>
 <div id="list" style="display:flex;flex-direction:column;gap:2px"></div>
 <div class="foot">
@@ -168,7 +160,18 @@ button.srow:hover{background:var(--soft)}
 <button id="logout" type="button" class="srow bline"><span class="ic">⎋</span><span class="slab">Logout</span></button>
 </div>
 <div class="card">
-<button id="auto" type="button" class="srow"><span class="ic">🔊</span><span class="slab">Auto-speak</span><span class="chev">›</span></button>
+<div class="srow"><span class="ic">✧</span><span class="slab"><strong style="font-weight:600">Customize Tej AI</strong><br><span style="font-size:12.5px;color:var(--muted)">Modes, writing and more</span></span></div>
+<button type="button" class="srow bline" data-m="mission"><span class="ic">✦</span><span class="slab">Learn something</span><span class="chev">›</span></button>
+<button type="button" class="srow bline" data-m="pupil"><span class="ic">◎</span><span class="slab">Teach Tej</span><span class="chev">›</span></button>
+<button type="button" class="srow bline" data-m="council"><span class="ic">☰</span><span class="slab">3 advisors</span><span class="chev">›</span></button>
+<button type="button" class="srow bline" data-m="future"><span class="ic">◷</span><span class="slab">Future me</span><span class="chev">›</span></button>
+<button type="button" class="srow bline" data-w><span class="ic">✎</span><span class="slab">Write or edit</span><span class="chev">›</span></button>
+</div>
+<div class="card">
+<button id="langrow" type="button" class="srow"><span class="ic">⇄</span><span class="slab">Language</span><span id="langval" class="sval">Auto</span></button>
+</div>
+<div class="card">
+<button id="auto" type="button" class="srow"><span class="ic">♪</span><span class="slab">Auto-speak</span><span class="chev">›</span></button>
 <div class="bline pad">
 <strong class="cap">Tej memory</strong>
 <div id="membox"><div id="memlist"></div></div>
@@ -176,7 +179,7 @@ button.srow:hover{background:var(--soft)}
 </div>
 </div>
 <div class="card">
-<button id="clearchats" type="button" class="srow"><span class="ic">🗑</span><span class="slab">Clear all chats</span></button>
+<button id="clearchats" type="button" class="srow"><span class="ic">⌫</span><span class="slab">Clear all chats</span></button>
 </div>
 <div class="card">
 <div class="srow"><span class="slab">Tej AI</span><span class="sval">v1.12</span></div>
@@ -304,7 +307,7 @@ async function ask(text){
     const sample=await ready;
     if(!sample)throw{code:"unavailable"};
     const mctx=(mem.length?"\nFacts you remember about this user, told by the user earlier. Use them when relevant:\n- "+mem.join("\n- "):"")+(name?"\nThe user's name is "+name+".":"");
-    const r=await sample([{role:"user",content:RULES+mctx+(MODES[chat.mode]?" "+MODES[chat.mode][2]:"")},...turns.slice(-20).map(({role,content})=>({role,content}))],{webSearch:true,cache:false,signal:mine.signal,onText:({text})=>{
+    const r=await sample([{role:"user",content:RULES+(lang==="hi"?" Always answer in Hindi.":lang==="en"?" Always answer in English.":"")+mctx+(MODES[chat.mode]?" "+MODES[chat.mode][2]:"")},...turns.slice(-20).map(({role,content})=>({role,content}))],{webSearch:true,cache:false,signal:mine.signal,onText:({text})=>{
       const near=main.scrollHeight-main.scrollTop-main.clientHeight<80;
       fill(out,text);if(near)main.scrollTop=main.scrollHeight;
     }});
@@ -327,7 +330,7 @@ $("form").onsubmit=e=>{
   const t=box.value.trim();if(!t)return;box.value="";box.style.height="";ask(t);
 };
 box.oninput=()=>{box.style.height="";box.style.height=box.scrollHeight+2+"px"};
-document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{show(blank(b.dataset.m));drawer(false);box.focus()});
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{show(blank(b.dataset.m));drawer(false);const st=document.getElementById("settings");if(st)st.hidden=true;box.focus()});
 $("new").onclick=()=>show(blank());
 $("menu").onclick=()=>drawer(true);
 $("close").onclick=$("shade").onclick=()=>drawer(false);
@@ -421,4 +424,11 @@ $("clearchats").onclick=function(){
   this.dataset.arm="";chats=[];chat=blank();show(chat);save();this.textContent="Cleared";setTimeout(()=>this.textContent="Clear all chats",2000);setEl.hidden=true;
 };
 document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{box.value="Help me write or edit this: ";box.focus()});
+</script>
+
+<script>
+let lang="auto";try{lang=localStorage.getItem("tejlang")||"auto"}catch(e){}
+const langNames={auto:"Auto",en:"English",hi:"हिंदी"};
+(function(){const lv=document.getElementById("langval");if(lv)lv.textContent=langNames[lang]||"Auto"})();
+$("langrow").onclick=()=>{lang=lang==="auto"?"en":lang==="en"?"hi":"auto";try{localStorage.setItem("tejlang",lang)}catch(e){}const lv=document.getElementById("langval");if(lv)lv.textContent=langNames[lang]||"Auto"};
 </script>
