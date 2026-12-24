@@ -501,7 +501,7 @@ function maybeSetup(p){
     sbProfile=p||{};
     $('setupbox').hidden=false;
     var d=$('sbd'),m=$('sbm'),y=$('sby');
-    if(!d.options.length){
+    if(d.options.length<2){
       for(var i=1;i<=31;i++)d.appendChild(new Option(i,i));
       var mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       for(var j=0;j<12;j++)m.appendChild(new Option(mn[j],j+1));
