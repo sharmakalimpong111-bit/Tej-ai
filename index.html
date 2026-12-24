@@ -374,7 +374,7 @@ mic.onclick=async()=>{
 };
 $("search").oninput=()=>drawer(true);
 $("chatbtn").onclick=()=>{show(blank());drawer(false)};
-$("write").onclick=()=>{box.value="Help me write or edit this: ";box.focus()};
+const wb=$("write");if(wb)wb.onclick=()=>{box.value="Help me write or edit this: ";box.focus()};
 function setName(n){
   $("me").textContent=n?n.slice(0,2).toUpperCase():"🙂";
   const sv=document.getElementById("savatar");if(sv)sv.textContent=n?n.slice(0,2).toUpperCase():"🙂";
