@@ -56,7 +56,7 @@ form{position:sticky;bottom:0;z-index:20;width:100%;max-width:740px;margin:0 aut
 #drawer{position:fixed;top:0;left:0;bottom:0;width:min(85vw,330px);background:var(--card);z-index:31;display:flex;flex-direction:column;padding:12px 12px calc(12px + env(safe-area-inset-bottom));overflow-y:auto;gap:4px}
 #drawer #close{align-self:flex-end;width:34px;height:34px;border-radius:50%}
 #drawer h2{font-size:17px;font-weight:600;margin:2px 6px 10px;letter-spacing:-.2px}
-#drawer input,#hello input{width:100%;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;font:inherit;color:var(--fg)}
+#drawer input,#hello input,#settings input{width:100%;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;font:inherit;color:var(--fg)}
 .navlist{display:flex;flex-direction:column;gap:2px}
 .navlist button{text-align:left;padding:10px 12px;border-radius:10px;font-size:14px}
 .navlist button:hover{background:var(--soft)}
@@ -104,6 +104,14 @@ button.srow:hover{background:var(--soft)}
 <button id="close" type="button" aria-label="Close">✕</button>
 <h2>Tej AI</h2>
 <input id="search" type="search" placeholder="Search chats" aria-label="Search chats">
+<nav class="navlist">
+<button type="button" data-m="mission">✦ Learn something</button>
+<button type="button" data-m="pupil">◎ Teach Tej</button>
+<button type="button" data-m="council">☰ 3 advisors</button>
+<button type="button" data-m="future">◷ Future me</button>
+<button type="button" data-w>✎ Write or edit</button>
+</nav>
+<div class="sep"></div>
 <strong class="cap">Chats</strong>
 <div id="list" style="display:flex;flex-direction:column;gap:2px"></div>
 <div class="foot">
@@ -157,6 +165,10 @@ button.srow:hover{background:var(--soft)}
 <div class="card">
 <button id="acctrow" type="button" class="srow"><span id="savatar" class="ava">🙂</span><span class="slab">Account</span><span id="sname" class="sval"></span><span class="chev">›</span></button>
 <button id="namerow" type="button" class="srow bline"><span class="ic">✎</span><span class="slab">Change name</span><span class="chev">›</span></button>
+<div id="renamebox" class="bline pad" hidden>
+<input id="rename" type="text" placeholder="Your name" maxlength="24" aria-label="Your name">
+<button id="renamesave" type="button" class="go">Save name</button>
+</div>
 <button id="logout" type="button" class="srow bline"><span class="ic">⎋</span><span class="slab">Logout</span></button>
 </div>
 <div class="card">
@@ -282,9 +294,9 @@ function drawer(open){
     const a=document.createElement("button"),x=document.createElement("button");a.type=x.type="button";
     a.textContent=c.turns[0].content;if(c===chat)a.className="on";
     a.onclick=()=>{show(c);drawer(false)};
-    x.textContent="🗑";x.setAttribute("aria-label","Delete chat");
+    x.textContent="Delete";x.setAttribute("aria-label","Delete chat");
     x.onclick=()=>{
-      if(x.textContent==="🗑"){x.textContent="Delete?";return}
+      if(x.textContent==="Delete"){x.textContent="Delete?";return}
       chats=chats.filter(y=>y!==c);if(c===chat)show(blank());save();drawer(true);
     };
     row.append(a,x);list.append(row);
@@ -411,7 +423,9 @@ const setEl=$("settings");
 function openSettings(){drawer(false);setEl.hidden=false;memView();}
 $("gear").onclick=openSettings;
 $("sback").onclick=()=>setEl.hidden=true;
-const openAccount=()=>{setEl.hidden=true;$("name").value=name||"";$("hello").hidden=false};
+const openAccount=()=>{const r=$("renamebox");if(r)r.hidden=!r.hidden;const inp=$("rename");if(inp&&r&&!r.hidden){inp.value=name||"";inp.focus()}};
+$("renamesave").onclick=()=>{const v=$("rename").value.trim();if(v){name=v;try{localStorage.setItem("tejname",v)}catch(e){}setName(v)}$("renamebox").hidden=true};
+$("rename").onkeydown=e=>{if(e.key==="Enter"){$("renamesave").onclick()}};
 $("acctrow").onclick=openAccount;
 $("namerow").onclick=openAccount;
 $("logout").onclick=()=>{try{localStorage.removeItem("tejname");localStorage.removeItem("tejgoogle")}catch(e){}name=null;setName(null);setEl.hidden=true;$("hello").hidden=false};
@@ -423,7 +437,7 @@ $("clearchats").onclick=function(){
   if(this.dataset.arm!=="1"){this.dataset.arm="1";this.textContent="Tap again to clear";setTimeout(()=>{this.dataset.arm="";this.textContent="Clear all chats"},2600);return}
   this.dataset.arm="";chats=[];chat=blank();show(chat);save();this.textContent="Cleared";setTimeout(()=>this.textContent="Clear all chats",2000);setEl.hidden=true;
 };
-document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{box.value="Help me write or edit this: ";box.focus()});
+document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{box.value="Help me write or edit this: ";drawer(false);const st=document.getElementById("settings");if(st)st.hidden=true;box.focus()});
 </script>
 
 <script>
