@@ -220,15 +220,24 @@ const MODES={
 let chats=[],chat,turns,ctl=null,speakingBtn=null,auto=false,mem=[];
 try{auto=localStorage.getItem("tejauto")==="1";mem=JSON.parse(localStorage.getItem("tejmem")||"[]");if(!Array.isArray(mem))mem=[]}catch(e){}
 const memSave=()=>{try{localStorage.setItem("tejmem",JSON.stringify(mem.slice(-20)))}catch(e){}};
-function stopSpeak(){if(window.speechSynthesis)speechSynthesis.cancel();if(speakingBtn){speakingBtn.textContent="🔊 Listen";speakingBtn=null}}
+const natTts=()=>window.TejNative&&typeof window.TejNative.speak==="function"?window.TejNative:null;
+let natSpeaking=false;
+function natStopTts(){try{const b=natTts();if(b&&natSpeaking)b.stop()}catch(e){}}
+window.tejTtsDone=()=>{natSpeaking=false;if(speakingBtn){speakingBtn.textContent="🔊 Listen";speakingBtn=null}};
+function stopSpeak(){natStopTts();if(window.speechSynthesis)speechSynthesis.cancel();natSpeaking=false;if(speakingBtn){speakingBtn.textContent="🔊 Listen";speakingBtn=null}}
 function speak(text,btn){
-  if(!window.speechSynthesis){note("Listen is not supported in this app or browser.");return}
   stopSpeak();
-  const t=String(text).replace(/```[\w+-]*\n?/g," ").replace(/```/g,"").replace(/https?:\/\/\S+/g," link ");
-  const u=new SpeechSynthesisUtterance(t);
+  const t=String(text).replace(/```[\w+-]*\n?/g," ").replace(/```/g,"").replace(/https?:\/\/\S+/g," link ").trim();
+  if(!t)return;
   const hi=/[\u0900-\u097F]/.test(t);
-  u.lang=hi?"hi-IN":"en-US";
-  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith(hi?"hi":"en"));
+  const lang=hi?"hi-IN":"en-IN";
+  const br=natTts();
+  if(br){try{br.speak(t,lang);natSpeaking=true;if(btn){speakingBtn=btn;btn.textContent="⏹ Stop"}return}catch(e){}}
+  if(!window.speechSynthesis){note("Listen \u0905\u092D\u0940 \u0907\u0938 app \u092E\u0947\u0902 support \u0928\u0939\u0940\u0902 \u0939\u0948, \u0905\u0917\u0932\u0947 APK \u0905\u092A\u0921\u0947\u091F \u092E\u0947\u0902 \u0906\u090F\u0917\u093E\u0964");return}
+  const u=new SpeechSynthesisUtterance(t);
+  u.lang=lang;
+  const vs=speechSynthesis.getVoices();
+  const v=vs.find(v=>v.lang&&v.lang.replace("_","-").toLowerCase()===lang.toLowerCase())||vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith(hi?"hi":"en-in"))||vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith(hi?"hi":"en"));
   if(v)u.voice=v;
   u.onend=u.onerror=()=>{if(btn&&speakingBtn===btn){speakingBtn=null;btn.textContent="🔊 Listen"}};
   speechSynthesis.onvoiceschanged=()=>{};
