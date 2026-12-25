@@ -46,6 +46,11 @@ pre{background:var(--code);border:1px solid var(--line);border-radius:12px;paddi
 .amenu button{display:flex;gap:9px;align-items:center;padding:9px 12px;font-size:13.5px;border:0;background:none;text-align:left;color:var(--fg);border-radius:8px;white-space:nowrap}
 .amenu button:hover{background:var(--soft)}
 .amenu svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.status{color:var(--muted);font-size:13.5px;animation:tejpulse 1.4s ease-in-out infinite}
+@keyframes tejpulse{50%{opacity:.45}}
+.chiprow{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.chip{border:1px solid var(--line);border-radius:999px;background:var(--card);padding:7px 14px;font-size:13px;color:var(--fg);cursor:pointer}
+.chip:hover{background:var(--soft)}
 
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:24px 0}
 #empty .logo{width:76px;height:76px;border-radius:24%;filter:grayscale(1) sepia(1) hue-rotate(190deg) saturate(4) brightness(.95)}
@@ -232,6 +237,7 @@ const MODES={
   future:["Future me","Say hi to your future self","Role-play as an imagined version of the user 10 years from now. Be encouraging and realistic, ask about their goals, and make clear it is imagination if they take it as a prediction."]
 };
 let chats=[],chat,turns,ctl=null,speakingBtn=null,auto=false,mem=[];
+let stEl=null,stTimer=0;function killStatus(){clearTimeout(stTimer);if(stEl){stEl.remove();stEl=null}}
 try{auto=localStorage.getItem("tejauto")==="1";mem=JSON.parse(localStorage.getItem("tejmem")||"[]");if(!Array.isArray(mem))mem=[]}catch(e){}
 const memSave=()=>{try{localStorage.setItem("tejmem",JSON.stringify(mem.slice(-20)))}catch(e){}};
 const natTts=()=>window.TejNative&&typeof window.TejNative.speak==="function"?window.TejNative:null;
@@ -277,11 +283,7 @@ function fill(el,text){
     else el.append(part);
   });
 }
-function addSources(el,list){
-  (list||[]).filter(x=>/^https?:\/\//.test(x.url)).slice(0,5).forEach(x=>{
-    const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener";a.textContent="\n🔗 "+(x.title||x.url);a.style.color="var(--accent)";el.append(a);
-  });
-}
+function addSources(el,list){/* sources no longer shown under replies (user: links pollute copied text) */}
 const icCopy='<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const icUp='<svg viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
 const icDown='<svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>';
@@ -326,22 +328,22 @@ function moreMenu(btn,d){
   m.style.top=Math.max(8,top)+"px";m.style.left=Math.max(8,Math.min(r.left,window.innerWidth-m.offsetWidth-8))+"px";
   setTimeout(()=>{const close=e=>{if(!m.contains(e.target)){m.remove();document.removeEventListener("pointerdown",close)}};document.addEventListener("pointerdown",close)},0);
 }
-function bubble(role,text){
+function bubble(role,text,deferActs){
   const d=document.createElement("div");d.className="msg "+role;fill(d,text);log.append(d);
-  if(role==="assistant")log.append(actions(d));
+  if(role==="assistant"&&!deferActs)log.append(actions(d));
   empty.hidden=true;main.scrollTop=main.scrollHeight;return d;
 }
 function simpler(){
-  log.querySelectorAll(".explain,.chip").forEach(b=>b.remove());
+  log.querySelectorAll(".chiprow").forEach(b=>b.remove());
   if(!turns.length||turns[turns.length-1].role!=="assistant")return;
   const last=turns[turns.length-1].content||"",hi=/[\u0900-\u097F]/.test(last);
-  const chips=hi?[["📖 और आसान भाषा में","Explain your last answer again in simpler words with one example. Use the same language."],["✍️ एक उदाहरण दो","Give one clear real-life example of your last answer. Use the same language."],["🌐 English me","Translate your last answer into English."]]:[["📖 Explain more","Explain your last answer again in simpler words with one example. Use the same language."],["✍️ Give an example","Give one clear real-life example of your last answer. Use the same language."],["🌐 हिंदी में","Answer in Hindi from now on."]];
-  chips.forEach(ch=>{const c=document.createElement("button");c.type="button";c.className="tool chip";c.textContent=ch[0];c.onclick=()=>ask(ch[1]);log.append(c)});
-  const b=document.createElement("button");b.type="button";b.className="tool explain";b.textContent="🍼 Explain like I'm 10";
-  b.onclick=()=>ask("Explain your last answer in very simple words, like I am 10, with one example. Use the same language.");
-  log.append(b);
+  const chips=hi?[["और आसान भाषा में","Explain your last answer again in simpler words with one example. Use the same language."],["एक उदाहरण दो","Give one clear real-life example of your last answer. Use the same language."],["English में","Translate your last answer into English."]]:[["Explain more","Explain your last answer again in simpler words with one example. Use the same language."],["Give an example","Give one clear real-life example of your last answer. Use the same language."],["हिंदी में","Answer in Hindi from now on."]];
+  chips.push(["Explain like I\'m 10","Explain your last answer in very simple words, like I am 10, with one example. Use the same language."]);
+  const row=document.createElement("div");row.className="chiprow";
+  chips.forEach(ch=>{const c=document.createElement("button");c.type="button";c.className="chip";c.textContent=ch[0];c.onclick=()=>ask(ch[1]);row.append(c)});
+  log.append(row);
 }
-function stop(){ctl?.abort();ctl=null;send.textContent="➤"}
+function stop(){ctl?.abort();ctl=null;killStatus();send.textContent="➤"}
 function show(c){
   stop();stopSpeak();chat=c;turns=c.turns;log.textContent="";empty.hidden=turns.length>0||!!c.mode;
   turns.forEach(t=>addSources(bubble(t.role,t.content),t.sources));
@@ -373,11 +375,14 @@ async function ask(text){
   if(ctl||!text)return;
   const mm=text.match(/^(?:remember this|remember|yaad rakho|याद रखो)\s*[:\-]?\s*(.{3,140})/i);
   if(mm){const f=mm[1].trim();mem.push(f);memSave();bubble("user",text);const ok=bubble("assistant","Saved. I will remember: "+f);turns.push({role:"user",content:text},{role:"assistant",content:ok.textContent});save();simpler();return}
-  log.querySelectorAll(".explain,.chip").forEach(b=>b.remove());stopSpeak();
+  killStatus();log.querySelectorAll(".chiprow").forEach(b=>b.remove());stopSpeak();
   const mine=ctl=new AbortController();
   send.textContent="■";
   bubble("user",text);
-  const out=bubble("assistant","Thinking...");
+  stEl=document.createElement("div");stEl.className="status";stEl.textContent="Thinking...";log.append(stEl);
+  stTimer=setTimeout(()=>{if(stEl)stEl.textContent="Searching the web..."},2000);
+  const out=bubble("assistant","",true);
+  let started=false;
   turns.push({role:"user",content:text});save();
   let answer="",note="",sources=[];
   try{
@@ -385,6 +390,7 @@ async function ask(text){
     if(!sample)throw{code:"unavailable"};
     const mctx=(mem.length?"\nFacts you remember about this user, told by the user earlier. Use them when relevant:\n- "+mem.join("\n- "):"")+(name?"\nThe user's name is "+name+".":"");
     const r=await sample([{role:"user",content:RULES+(lang==="hi"?" Always answer in Hindi.":lang==="en"?" Always answer in English.":"")+mctx+(MODES[chat.mode]?" "+MODES[chat.mode][2]:"")},...turns.slice(-20).map(({role,content})=>({role,content}))],{webSearch:true,cache:false,signal:mine.signal,onText:({text})=>{
+      if(!started){started=true;killStatus()}
       const near=main.scrollHeight-main.scrollTop-main.clientHeight<80;
       fill(out,text);if(near)main.scrollTop=main.scrollHeight;
     }});
@@ -394,9 +400,10 @@ async function ask(text){
     note={cancelled:"Stopped.",rate_limited:"Limit reached. Try again later.",unavailable:"AI is not available right now. Please try again in a little while.",not_granted:"AI permission was not allowed.",refused:"I can't help with that one."}[e.code]||"Something went wrong. Please send again.";
   }
   if(mine===ctl){
+    killStatus();
     fill(out,[answer,note].filter(Boolean).join("\n\n"));
     if(auto&&answer&&ttsOK())speak(answer);
-    addSources(out,sources);
+    if(answer)out.after(actions(out));
     if(answer)turns.push({role:"assistant",content:answer,sources});else turns.pop();
     save();ctl=null;send.textContent="➤";simpler();
   }
