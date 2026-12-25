@@ -21,6 +21,7 @@ a:hover{text-decoration:underline}
 
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px)}
 header h1{font-size:17px;font-weight:600;margin:0;letter-spacing:-.2px;flex:1;text-align:center}
+#modelchip{display:inline-block;vertical-align:2px;margin-left:6px;font-size:10.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 9px}
 .round{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:17px;color:var(--fg)}
 .round:hover{background:var(--soft)}
 
@@ -65,7 +66,7 @@ pre{background:var(--code);border:1px solid var(--line);border-radius:12px;paddi
 
 form{position:sticky;bottom:0;z-index:20;width:100%;max-width:740px;margin:0 auto;padding:8px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
 .row{display:flex;align-items:flex-end;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:26px;padding:6px 8px 6px 16px}
-.row textarea{flex:1;border:none;background:transparent;resize:none;font:inherit;font-size:15px;line-height:1.45;max-height:160px;padding:8px 0;color:var(--fg)}
+.row textarea{flex:1;border:none;background:transparent;resize:none;font:inherit;font-size:16px;line-height:1.5;max-height:180px;min-height:46px;padding:10px 0;color:var(--fg)}
 .row textarea:focus{outline:none}
 .row .round{width:36px;height:36px;flex:none}
 #send{background:var(--accent);color:#fff}
@@ -119,7 +120,7 @@ button.srow:hover{background:var(--soft)}
 </style>
 </head>
 <body>
-<header><button id="menu" type="button" class="round" aria-label="Menu">☰</button><img id="brandlogo" class="hlogo" src="" alt=""><h1 id="brand">Tej AI</h1><button id="hsearch" type="button" class="round" aria-label="Search">⌕</button><button id="new" type="button" class="round" aria-label="New chat">✎</button></header>
+<header><button id="menu" type="button" class="round" aria-label="Menu">☰</button><img id="brandlogo" class="hlogo" src="" alt=""><h1 id="brand">Tej AI <span id="modelchip" title="Current model">Kiran</span></h1><button id="hsearch" type="button" class="round" aria-label="Search">⌕</button><button id="new" type="button" class="round" aria-label="New chat">✎</button></header>
 <div id="shade" hidden></div>
 <aside id="drawer" hidden>
 <button id="close" type="button" aria-label="Close">✕</button>
