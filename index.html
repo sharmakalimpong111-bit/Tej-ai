@@ -51,6 +51,7 @@ pre{background:var(--code);border:1px solid var(--line);border-radius:12px;paddi
 .chiprow{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
 .chip{border:1px solid var(--line);border-radius:999px;background:var(--card);padding:7px 14px;font-size:13px;color:var(--fg);cursor:pointer}
 .chip:hover{background:var(--soft)}
+#mic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:24px 0}
 #empty .logo{width:76px;height:76px;border-radius:24%;filter:grayscale(1) sepia(1) hue-rotate(190deg) saturate(4) brightness(.95)}
@@ -166,6 +167,8 @@ button.srow:hover{background:var(--soft)}
 <button type="button" data-m="mission">Learn something new</button>
 <button type="button" data-m="pupil">Teach Tej a topic</button>
 <button type="button" data-w>Write or edit</button>
+<button type="button" data-m="kid10">Explain like I'm 10</button>
+<button type="button" data-m="hindi">हिंदी में</button>
 </div>
 </div>
 </main>
@@ -174,7 +177,7 @@ button.srow:hover{background:var(--soft)}
 <div id="mode" hidden></div>
 <div class="row">
 <textarea id="box" rows="1" placeholder="Message Tej AI" aria-label="Your message"></textarea>
-<button type="button" id="mic" class="round" aria-label="Voice typing">🎤</button>
+<button type="button" id="mic" class="round" aria-label="Voice typing"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg></button>
 <button id="send" type="submit" class="round" aria-label="Send">➤</button>
 </div>
 </form>
@@ -234,7 +237,9 @@ const MODES={
   pupil:["Teach Tej","Type a topic you want to teach Tej","Act as a curious student. The user teaches you a topic. Ask one question at a time, point out mistakes kindly, and give a score out of 10 after a few answers."],
   council:["3 advisors","Type your question or problem","Answer every message with three short views labelled Teacher, Friend and Critic, then one final advice."],
   mission:["Mission mode","Type the topic you want to learn","Teach the topic as a game. One level at a time with a tiny lesson and one challenge. Track XP, and only move up when the answer is right."],
-  future:["Future me","Say hi to your future self","Role-play as an imagined version of the user 10 years from now. Be encouraging and realistic, ask about their goals, and make clear it is imagination if they take it as a prediction."]
+  future:["Future me","Say hi to your future self","Role-play as an imagined version of the user 10 years from now. Be encouraging and realistic, ask about their goals, and make clear it is imagination if they take it as a prediction."],
+  kid10:["Explain like I'm 10","Ask anything. Answers come simple, like you are 10","Explain every answer in very simple words, as if teaching a 10-year-old child: short sentences, easy words, one everyday example each time. Always answer in Hindi."],
+  hindi:["Hindi mode","Ask anything. Answers come in Hindi","Always answer in Hindi, in simple friendly words."]
 };
 let chats=[],chat,turns,ctl=null,speakingBtn=null,auto=false,mem=[];
 let stEl=null,stTimer=0;function killStatus(){clearTimeout(stTimer);if(stEl){stEl.remove();stEl=null}}
@@ -333,21 +338,12 @@ function bubble(role,text,deferActs){
   if(role==="assistant"&&!deferActs)log.append(actions(d));
   empty.hidden=true;main.scrollTop=main.scrollHeight;return d;
 }
-function simpler(){
-  log.querySelectorAll(".chiprow").forEach(b=>b.remove());
-  if(!turns.length||turns[turns.length-1].role!=="assistant")return;
-  const last=turns[turns.length-1].content||"",hi=/[\u0900-\u097F]/.test(last);
-  const chips=hi?[["और आसान भाषा में","Explain your last answer again in simpler words with one example. Use the same language."],["एक उदाहरण दो","Give one clear real-life example of your last answer. Use the same language."],["English में","Translate your last answer into English."]]:[["Explain more","Explain your last answer again in simpler words with one example. Use the same language."],["Give an example","Give one clear real-life example of your last answer. Use the same language."],["हिंदी में","Answer in Hindi from now on."]];
-  chips.push(["Explain like I\'m 10","Explain your last answer in very simple words, like I am 10, with one example. Use the same language."]);
-  const row=document.createElement("div");row.className="chiprow";
-  chips.forEach(ch=>{const c=document.createElement("button");c.type="button";c.className="chip";c.textContent=ch[0];c.onclick=()=>ask(ch[1]);row.append(c)});
-  log.append(row);
-}
+function simpler(){log.querySelectorAll(".chiprow").forEach(b=>b.remove())}
 function stop(){ctl?.abort();ctl=null;killStatus();send.textContent="➤"}
 function show(c){
   stop();stopSpeak();chat=c;turns=c.turns;log.textContent="";empty.hidden=turns.length>0||!!c.mode;
   turns.forEach(t=>addSources(bubble(t.role,t.content),t.sources));
-  const m=MODES[c.mode];$("mode").hidden=!m;$("mode").textContent=m?"Mode: "+m[0]:"";
+  const m=MODES[c.mode];$("mode").hidden=!m;$("mode").textContent=m?"Mode: "+m[0]:"";box.placeholder=m?m[1]:"Ask Tej AI";
   box.placeholder=m?m[1]:"Ask Tej AI";
   simpler();
 }
@@ -419,6 +415,7 @@ $("new").onclick=()=>show(blank());
 $("menu").onclick=()=>drawer(true);
 $("close").onclick=$("shade").onclick=()=>drawer(false);
 let rec=null,recTimer=null;
+const MICICON='<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg>';
 const mic=$("mic");
 function note(t){$("mode").hidden=!t;$("mode").textContent=t}
 mic.onclick=async()=>{
@@ -432,7 +429,7 @@ mic.onclick=async()=>{
   rec.ondataavailable=e=>parts.push(e.data);
   rec.onstop=async()=>{
     clearTimeout(recTimer);stream.getTracks().forEach(t=>t.stop());rec=null;
-    mic.classList.remove("rec");mic.textContent="🎤";mic.disabled=true;note("Writing your words...");
+    mic.classList.remove("rec");mic.innerHTML=MICICON;mic.disabled=true;note("Writing your words...");
     try{
       const res=await fetch("/stt",{method:"POST",body:new Blob(parts)});
       if(!res.ok)throw 0;
