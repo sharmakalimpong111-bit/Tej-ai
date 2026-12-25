@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Festival Card Maker - Tej AI</title>
+<meta name="description" content="Make a festive greeting card with your own photo. Free, no sign-up, everything is made in your browser.">
+<style>
+:root{--line:#e2e2e2;--card:#fff;--fg:#1c1c1c;--muted:#6b6b6b;--accent:#2563eb}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Noto Sans Devanagari",Roboto,sans-serif;background:#f5f5f7;color:var(--fg);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 14px 40px}
+h1{font-size:22px;margin-top:6px}
+.sub{color:var(--muted);font-size:14px;margin:6px 0 16px;text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(420px,94vw)}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);border-radius:999px;background:var(--card);padding:8px 14px;font-size:13px;cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.btn{display:block;width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;background:var(--card);cursor:pointer;text-align:center;margin-top:10px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+canvas{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:14px;display:block}
+.priv{color:var(--muted);font-size:12px;margin-top:14px;text-align:center}
+.brand{margin-top:16px;font-size:12px;color:var(--muted);text-align:center}
+.brand b{color:var(--fg)}
+</style>
+</head>
+<body>
+<h1>Festival Card Maker</h1>
+<p class="sub">Add your photo, pick a festival, download your card.<br>Free, no sign-up. Your photo never leaves your device.</p>
+<div class="card">
+  <label>1. Pick a festival</label>
+  <div class="chips" id="fests"></div>
+  <label>2. Your photo</label>
+  <input type="file" id="photo" accept="image/*">
+  <label>3. Your name (optional)</label>
+  <input type="text" id="name" maxlength="24" placeholder="Your name on the card">
+  <canvas id="cv" width="1080" height="1350"></canvas>
+  <button class="btn pri" id="dl">Download card (PNG)</button>
+</div>
+<p class="priv">Everything is created in your browser. Your photo is not uploaded anywhere.</p>
+<p class="brand">Made with <b>Tej AI</b> · India ka apna AI</p>
+<script>
+const FESTS={
+ diwali:{hi:"\u0936\u0941\u092D \u0926\u0940\u092A\u093E\u0935\u0932\u0940",c1:"#2b1055",c2:"#ff9933",deco:"diya"},
+ holika:{hi:"\u0939\u094B\u0932\u0940 \u0915\u0940 \u0936\u0941\u092D\u0915\u093E\u092E\u0928\u093E\u090F\u0901",c1:"#5b0f6b",c2:"#ffcf3f",deco:"splash"},
+ ganesh:{hi:"\u0917\u0923\u0947\u0936 \u091A\u0924\u0941\u0930\u094D\u0925\u0940",c1:"#7a2d00",c2:"#ffb347",deco:"dots"},
+ navratri:{hi:"\u0936\u0941\u092D \u0928\u0935\u0930\u093E\u0924\u094D\u0930\u093F",c1:"#5c0a23",c2:"#ff6b6b",deco:"dots"},
+ rakhi:{hi:"\u0930\u0915\u094D\u0937\u093E \u092C\u0902\u0927\u0928",c1:"#4a0e2e",c2:"#ffd166",deco:"dots"},
+ republic:{hi:"\u0917\u0923\u0924\u0902\u0924\u094D\u0930 \u0926\u093F\u0935\u0938",c1:"#0b3d91",c2:"#ffffff",deco:"tricolor"},
+ indep:{hi:"\u0938\u094D\u0935\u0924\u0902\u0924\u094D\u0930\u0924\u093E \u0926\u093F\u0935\u0938",c1:"#0b3d91",c2:"#ffffff",deco:"tricolor"}
+};
+const ORDER=["diwali","holika","ganesh","navratri","rakhi","republic","indep"];
+let cur="diwali",photo=null,nameText="";
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+const festsEl=document.getElementById("fests");
+ORDER.forEach(k=>{const b=document.createElement("button");b.type="button";b.className="chip"+(k===cur?" on":"");b.textContent=k==="republic"?"Republic Day":k==="indep"?"Independence Day":k[0].toUpperCase()+k.slice(1);b.onclick=()=>{cur=k;festsEl.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));b.classList.add("on");draw()};festsEl.append(b)});
+document.getElementById("photo").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{photo=im;draw()};im.src=r.result};r.readAsDataURL(f)};
+document.getElementById("name").oninput=e=>{nameText=e.target.value.trim();draw()};
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function draw(){
+ const F=FESTS[cur],W=1080,H=1350;
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,F.c1);g.addColorStop(1,F.c2);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.globalAlpha=.16;ctx.fillStyle="#fff";
+ for(let i=0;i<14;i++){const x=(i*167)%W,y=90+((i*331)%300);ctx.beginPath();ctx.arc(x,y,26+(i%3)*14,0,7);ctx.fill()}
+ ctx.restore();
+ if(F.deco==="diya"){ctx.save();for(const x of[130,950]){ctx.fillStyle="#ffb347";ctx.beginPath();ctx.ellipse(x,H-90,54,20,0,0,7);ctx.fill();ctx.fillStyle="#ff7a00";ctx.beginPath();ctx.moveTo(x,H-96);ctx.quadraticCurveTo(x-14,H-140,x,H-160);ctx.quadraticCurveTo(x+14,H-140,x,H-96);ctx.fill()}ctx.restore()}
+ if(F.deco==="splash"){ctx.save();const cols=["#ff5d8f","#ffd166","#7bd389","#4cc9f0"];for(let i=0;i<10;i++){ctx.fillStyle=cols[i%4];ctx.globalAlpha=.55;ctx.beginPath();ctx.arc((i*211)%W,120+(i%4)*70,34+(i%3)*18,0,7);ctx.fill()}ctx.restore()}
+ if(F.deco==="dots"){ctx.save();ctx.fillStyle="#fff";ctx.globalAlpha=.3;for(let i=0;i<12;i++){ctx.beginPath();ctx.arc(70+(i*87)%940,60+((i*53)%90),7,0,7);ctx.fill()}ctx.restore()}
+ if(F.deco==="tricolor"){ctx.fillStyle="#ff9933";ctx.fillRect(0,0,W,26);ctx.fillStyle="#ffffff";ctx.fillRect(0,26,W,26);ctx.fillStyle="#138808";ctx.fillRect(0,52,W,26);ctx.fillStyle="#ff9933";ctx.fillRect(0,H-78,W,26);ctx.fillStyle="#ffffff";ctx.fillRect(0,H-52,W,26);ctx.fillStyle="#138808";ctx.fillRect(0,H-26,W,26)}
+ ctx.fillStyle="#fff";ctx.textAlign="center";
+ ctx.font="700 92px system-ui,'Noto Sans Devanagari',sans-serif";
+ const t=F.hi;ctx.fillText(t,W/2,205,t.length>18?940:1000);
+ ctx.font="500 34px system-ui,sans-serif";ctx.globalAlpha=.9;
+ ctx.fillText("Warm wishes from "+(nameText||"your friend"),W/2,262);ctx.globalAlpha=1;
+ const cx=W/2,cy=700,R=360;
+ if(photo){ctx.save();rr(cx-R,cy-R,2*R,2*R,R);ctx.clip();const s=Math.max(2*R/photo.width,2*R/photo.height);ctx.drawImage(photo,cx-photo.width*s/2,cy-photo.height*s/2,photo.width*s,photo.height*s);ctx.restore()}
+ else{ctx.fillStyle="rgba(255,255,255,.2)";rr(cx-R,cy-R,2*R,2*R,R);ctx.fill();ctx.fillStyle="#fff";ctx.font="500 40px system-ui,sans-serif";ctx.fillText("Add your photo",cx,cy+14)}
+ ctx.lineWidth=10;ctx.strokeStyle="rgba(255,255,255,.9)";rr(cx-R,cy-R,2*R,2*R,R);ctx.stroke();
+ if(nameText){ctx.fillStyle="#fff";ctx.font="700 64px system-ui,sans-serif";ctx.fillText(nameText,cx,H-170)}
+ ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="600 36px system-ui,sans-serif";
+ ctx.fillText("Made with Tej AI \u00B7 India ka apna AI",cx,H-58);
+}
+document.getElementById("dl").onclick=()=>{const a=document.createElement("a");a.download="tej-festival-card.png";a.href=cv.toDataURL("image/png");a.click()};
+draw();
+</script>
+</body>
+</html>
