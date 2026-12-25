@@ -251,6 +251,19 @@ const ttsOK=()=>!!(window.speechSynthesis||natTts());
 function natStopTts(){try{const b=natTts();if(b&&natSpeaking)b.stop()}catch(e){}}
 window.tejTtsDone=()=>{natSpeaking=false;if(speakingBtn){speakingBtn.classList.remove("speaking");speakingBtn=null}};
 function stopSpeak(){natStopTts();if(window.speechSynthesis)speechSynthesis.cancel();natSpeaking=false;if(speakingBtn){speakingBtn.classList.remove("speaking");speakingBtn=null}}
+function bestVoice(hi){
+  const vs=speechSynthesis.getVoices()||[];
+  const cand=vs.filter(v=>v.lang&&v.lang.replace("_","-").toLowerCase().startsWith(hi?"hi":"en"));
+  const score=v=>{const n=(v.name||"").toLowerCase();let s=0;
+    if(/natural|neural/.test(n))s+=6;
+    if(n.includes("google"))s+=5;
+    if(n.includes("microsoft"))s+=4;
+    if(v.lang.replace("_","-").toLowerCase()===(hi?"hi-in":"en-in"))s+=2;
+    if(v.default)s++;
+    return s};
+  const pool=cand.length?cand:vs;
+  return pool.sort((a,b)=>score(b)-score(a))[0];
+}
 function speak(text,btn){
   stopSpeak();
   const t=String(text).replace(/```[\w+-]*\n?/g," ").replace(/```/g,"").replace(/https?:\/\/\S+/g," link ").trim();
@@ -262,9 +275,9 @@ function speak(text,btn){
   if(!window.speechSynthesis){note("Listen \u0905\u092D\u0940 \u0907\u0938 app \u092E\u0947\u0902 support \u0928\u0939\u0940\u0902 \u0939\u0948, \u0905\u0917\u0932\u0947 APK \u0905\u092A\u0921\u0947\u091F \u092E\u0947\u0902 \u0906\u090F\u0917\u093E\u0964");return}
   const u=new SpeechSynthesisUtterance(t);
   u.lang=lang;
-  const vs=speechSynthesis.getVoices();
-  const v=vs.find(v=>v.lang&&v.lang.replace("_","-").toLowerCase()===lang.toLowerCase())||vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith(hi?"hi":"en-in"))||vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith(hi?"hi":"en"));
+  const v=bestVoice(hi);
   if(v)u.voice=v;
+  u.rate=0.97;
   u.onend=u.onerror=()=>{if(btn&&speakingBtn===btn){speakingBtn=null;btn.classList.remove("speaking")}};
   speechSynthesis.onvoiceschanged=()=>{};
   if(btn){speakingBtn=btn;btn.classList.add("speaking")}
