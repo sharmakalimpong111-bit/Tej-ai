@@ -32,6 +32,20 @@ main{flex:1;width:100%;max-width:740px;margin:0 auto;padding:8px 16px 12px;overf
 pre{background:var(--code);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;white-space:pre}
 .tool{align-self:flex-start;background:var(--soft);border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--fg)}
 .tool:hover{background:#ebebed}
+.acts{display:flex;gap:2px;margin-top:2px;align-items:center;flex-wrap:wrap}
+.acts button{background:none;border:0;padding:6px;border-radius:8px;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.acts button:hover{background:var(--soft);color:var(--fg)}
+.acts button:active{transform:scale(.92)}
+.acts svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acts button.on svg{fill:currentColor}
+.acts button.ok{color:var(--accent)}
+.acts button.speaking{color:var(--fg)}
+.acts button.speaking svg{display:none}
+.acts button.speaking::after{content:"";width:12px;height:12px;background:currentColor;border-radius:3px}
+.amenu{position:fixed;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:4px;display:flex;flex-direction:column;z-index:60;min-width:132px}
+.amenu button{display:flex;gap:9px;align-items:center;padding:9px 12px;font-size:13.5px;border:0;background:none;text-align:left;color:var(--fg);border-radius:8px;white-space:nowrap}
+.amenu button:hover{background:var(--soft)}
+.amenu svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:24px 0}
 #empty .logo{width:76px;height:76px;border-radius:24%;filter:grayscale(1) sepia(1) hue-rotate(190deg) saturate(4) brightness(.95)}
@@ -224,8 +238,8 @@ const natTts=()=>window.TejNative&&typeof window.TejNative.speak==="function"?wi
 let natSpeaking=false;
 const ttsOK=()=>!!(window.speechSynthesis||natTts());
 function natStopTts(){try{const b=natTts();if(b&&natSpeaking)b.stop()}catch(e){}}
-window.tejTtsDone=()=>{natSpeaking=false;if(speakingBtn){speakingBtn.textContent="🔊 Listen";speakingBtn=null}};
-function stopSpeak(){natStopTts();if(window.speechSynthesis)speechSynthesis.cancel();natSpeaking=false;if(speakingBtn){speakingBtn.textContent="🔊 Listen";speakingBtn=null}}
+window.tejTtsDone=()=>{natSpeaking=false;if(speakingBtn){speakingBtn.classList.remove("speaking");speakingBtn=null}};
+function stopSpeak(){natStopTts();if(window.speechSynthesis)speechSynthesis.cancel();natSpeaking=false;if(speakingBtn){speakingBtn.classList.remove("speaking");speakingBtn=null}}
 function speak(text,btn){
   stopSpeak();
   const t=String(text).replace(/```[\w+-]*\n?/g," ").replace(/```/g,"").replace(/https?:\/\/\S+/g," link ").trim();
@@ -233,16 +247,16 @@ function speak(text,btn){
   const hi=/[\u0900-\u097F]/.test(t);
   const lang=hi?"hi-IN":"en-IN";
   const br=natTts();
-  if(br){try{br.speak(t,lang);natSpeaking=true;if(btn){speakingBtn=btn;btn.textContent="⏹ Stop"}return}catch(e){}}
+  if(br){try{br.speak(t,lang);natSpeaking=true;if(btn){speakingBtn=btn;btn.classList.add("speaking")}return}catch(e){}}
   if(!window.speechSynthesis){note("Listen \u0905\u092D\u0940 \u0907\u0938 app \u092E\u0947\u0902 support \u0928\u0939\u0940\u0902 \u0939\u0948, \u0905\u0917\u0932\u0947 APK \u0905\u092A\u0921\u0947\u091F \u092E\u0947\u0902 \u0906\u090F\u0917\u093E\u0964");return}
   const u=new SpeechSynthesisUtterance(t);
   u.lang=lang;
   const vs=speechSynthesis.getVoices();
   const v=vs.find(v=>v.lang&&v.lang.replace("_","-").toLowerCase()===lang.toLowerCase())||vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith(hi?"hi":"en-in"))||vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith(hi?"hi":"en"));
   if(v)u.voice=v;
-  u.onend=u.onerror=()=>{if(btn&&speakingBtn===btn){speakingBtn=null;btn.textContent="🔊 Listen"}};
+  u.onend=u.onerror=()=>{if(btn&&speakingBtn===btn){speakingBtn=null;btn.classList.remove("speaking")}};
   speechSynthesis.onvoiceschanged=()=>{};
-  if(btn){speakingBtn=btn;btn.textContent="⏹ Stop"}
+  if(btn){speakingBtn=btn;btn.classList.add("speaking")}
   speechSynthesis.speak(u);
 }
 const blank=mode=>({id:Date.now()+"-"+Math.random(),mode:mode||"",turns:[]});
@@ -268,13 +282,53 @@ function addSources(el,list){
     const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener";a.textContent="\n🔗 "+(x.title||x.url);a.style.color="var(--accent)";el.append(a);
   });
 }
+const icCopy='<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const icUp='<svg viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
+const icDown='<svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>';
+const icVol='<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+const icShare='<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+const icMore='<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+const icCheck='<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
+function actBtn(svg,tip,fn){const b=document.createElement("button");b.type="button";b.title=tip;b.setAttribute("aria-label",tip);b.innerHTML=svg;b.onclick=e=>{e.stopPropagation();fn(b,e)};return b}
+function actions(d){
+  const row=document.createElement("div");row.className="acts";
+  const cp=actBtn(icCopy,"Copy",()=>copyMsg(d,row));cp.className="copy";row.append(cp);
+  const up=actBtn(icUp,"Good answer",()=>rate(row,0));up.className="rate";
+  const dn=actBtn(icDown,"Bad answer",()=>rate(row,1));dn.className="rate";
+  row.append(up,dn);
+  if(ttsOK())row.append(actBtn(icVol,"Listen",b=>speakingBtn===b?stopSpeak():speak(d.textContent,b)));
+  row.append(actBtn(icShare,"Share",()=>shareMsg(d)),actBtn(icMore,"More",b=>moreMenu(b,d)));
+  return row;
+}
+async function copyMsg(d,row){
+  const t=d.textContent||"";
+  try{await navigator.clipboard.writeText(t)}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.append(ta);ta.select();document.execCommand("copy");ta.remove()}
+  if(row){const c=row.querySelector(".copy");if(c){c.innerHTML=icCheck;c.classList.add("ok");setTimeout(()=>{c.innerHTML=icCopy;c.classList.remove("ok")},1200)}}
+}
+function rate(row,i){
+  const bs=row.querySelectorAll(".rate"),b=bs[i],o=bs[1-i],was=b.classList.contains("on");
+  o.classList.remove("on");b.classList.toggle("on",!was);
+}
+async function shareMsg(d){
+  const t=d.textContent||"";
+  if(navigator.share){try{await navigator.share({text:t})}catch(e){}}
+  else{try{await navigator.clipboard.writeText(t);note("Copied for sharing")}catch(e){}}
+}
+function moreMenu(btn,d){
+  document.querySelectorAll(".amenu").forEach(m=>m.remove());
+  const m=document.createElement("div");m.className="amenu";
+  const mk=(svg,label,fn)=>{const b=document.createElement("button");b.type="button";b.innerHTML=svg+"<span>"+label+"</span>";b.onclick=e=>{e.stopPropagation();m.remove();fn()};m.append(b)};
+  mk(icCopy,"Copy",()=>copyMsg(d));
+  mk(icShare,"Share",()=>shareMsg(d));
+  document.body.append(m);
+  const r=btn.getBoundingClientRect(),h=m.offsetHeight;
+  let top=r.bottom+6;if(top+h>window.innerHeight-8)top=r.top-h-6;
+  m.style.top=Math.max(8,top)+"px";m.style.left=Math.max(8,Math.min(r.left,window.innerWidth-m.offsetWidth-8))+"px";
+  setTimeout(()=>{const close=e=>{if(!m.contains(e.target)){m.remove();document.removeEventListener("pointerdown",close)}};document.addEventListener("pointerdown",close)},0);
+}
 function bubble(role,text){
   const d=document.createElement("div");d.className="msg "+role;fill(d,text);log.append(d);
-  if(role==="assistant"&&ttsOK()){
-    const b=document.createElement("button");b.type="button";b.className="tool listen";b.textContent="🔊 Listen";
-    b.onclick=()=>{speakingBtn===b?stopSpeak():speak(d.textContent,b)};
-    log.append(b);
-  }
+  if(role==="assistant")log.append(actions(d));
   empty.hidden=true;main.scrollTop=main.scrollHeight;return d;
 }
 function simpler(){
