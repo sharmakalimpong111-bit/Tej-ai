@@ -232,7 +232,7 @@ button.srow:hover{background:var(--soft)}
 <script>
 const $=id=>document.getElementById(id);
 const log=$("log"),box=$("box"),send=$("send"),main=$("main"),empty=$("empty");
-const RULES="You are Tej AI, a friendly assistant for study, coding and daily tasks. Speak English by default. When the user asks for another language (Hindi, Nepali or any other), keep using it until they ask to change. Teach coding step by step. Teach ethical hacking for defence and legal practice, on the learner's own systems or practice labs, never to attack others. Search the web when current facts are needed. Use plain words. Do not use markdown except ``` fences for code.";
+const RULES="You are Tej AI, a friendly assistant for study, coding and daily tasks. Speak English by default. When the user asks for another language (Hindi, Nepali or any other), keep using it until they ask to change. Teach coding step by step. Teach ethical hacking for defence and legal practice, on the learner's own systems or practice labs, never to attack others. Search the web when current facts are needed. Use plain words. Do not use markdown except ``` fences for code. Never use or repeat the user's name anywhere in an answer: no greeting, no addressing the user, just the answer. Keep answers short and direct: a simple factual question (who, when, what year, what is X) gets a one or two line answer with no extra detail, no lead-in and no closing.";
 const MODES={
   pupil:["Teach Tej","Type a topic you want to teach Tej","Act as a curious student. The user teaches you a topic. Ask one question at a time, point out mistakes kindly, and give a score out of 10 after a few answers."],
   council:["3 advisors","Type your question or problem","Answer every message with three short views labelled Teacher, Friend and Critic, then one final advice."],
@@ -384,7 +384,7 @@ async function ask(text){
   try{
     const sample=await ready;
     if(!sample)throw{code:"unavailable"};
-    const mctx=(mem.length?"\nFacts you remember about this user, told by the user earlier. Use them when relevant:\n- "+mem.join("\n- "):"")+(name?"\nThe user's name is "+name+".":"");
+    const mctx=(mem.length?"\nFacts you remember about this user, told by the user earlier. Use them when relevant:\n- "+mem.join("\n- "):"")+"";
     const r=await sample([{role:"user",content:RULES+(lang==="hi"?" Always answer in Hindi.":lang==="en"?" Always answer in English.":"")+mctx+(MODES[chat.mode]?" "+MODES[chat.mode][2]:"")},...turns.slice(-20).map(({role,content})=>({role,content}))],{webSearch:true,cache:false,signal:mine.signal,onText:({text})=>{
       if(!started){started=true;killStatus()}
       const near=main.scrollHeight-main.scrollTop-main.clientHeight<80;
