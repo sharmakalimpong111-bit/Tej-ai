@@ -2,11 +2,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tej AI chat</title>
-<meta name="claude:search" content="Tej AI is a ChatGPT-like chat and study helper. It starts in English, switches language on request, and can search the web. It has starter questions, a stop button and a new chat button.">
+<meta name="claude:search" content="Tej AI is a free AI chat and study helper. It starts in English, switches language on request, and can search the web. It has starter questions, a stop button and a new chat button.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@700&display=swap">
 <style>
-/* ===== Tej AI - clean ChatGPT-style light theme, blue accent ===== */
+/* ===== Tej AI - clean modern light theme, blue accent ===== */
 body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 [hidden]{display:none!important}
 :root{--bg:#ffffff;--card:#ffffff;--fg:#0d0d0d;--muted:#8e8e93;--line:#e9e9eb;--accent:#1a73e8;--soft:#f4f4f5;--code:#f7f7f8;--on:#ffffff}
@@ -32,6 +32,26 @@ main{flex:1;width:100%;max-width:740px;margin:0 auto;padding:8px 16px 12px;overf
 pre{background:var(--code);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;white-space:pre}
 .tool{align-self:flex-start;background:var(--soft);border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--fg)}
 .tool:hover{background:#ebebed}
+.acts{display:flex;gap:2px;margin-top:2px;align-items:center;flex-wrap:wrap}
+.acts button{background:none;border:0;padding:6px;border-radius:8px;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.acts button:hover{background:var(--soft);color:var(--fg)}
+.acts button:active{transform:scale(.92)}
+.acts svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.acts button.on svg{fill:currentColor}
+.acts button.ok{color:var(--accent)}
+.acts button.speaking{color:var(--fg)}
+.acts button.speaking svg{display:none}
+.acts button.speaking::after{content:"";width:12px;height:12px;background:currentColor;border-radius:3px}
+.amenu{position:fixed;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:4px;display:flex;flex-direction:column;z-index:60;min-width:132px}
+.amenu button{display:flex;gap:9px;align-items:center;padding:9px 12px;font-size:13.5px;border:0;background:none;text-align:left;color:var(--fg);border-radius:8px;white-space:nowrap}
+.amenu button:hover{background:var(--soft)}
+.amenu svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.status{color:var(--muted);font-size:13.5px;animation:tejpulse 1.4s ease-in-out infinite}
+@keyframes tejpulse{50%{opacity:.45}}
+.chiprow{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.chip{border:1px solid var(--line);border-radius:999px;background:var(--card);padding:7px 14px;font-size:13px;color:var(--fg);cursor:pointer}
+.chip:hover{background:var(--soft)}
+#mic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:24px 0}
 #empty .logo{width:76px;height:76px;border-radius:24%;filter:grayscale(1) sepia(1) hue-rotate(190deg) saturate(4) brightness(.95)}
@@ -147,6 +167,8 @@ button.srow:hover{background:var(--soft)}
 <button type="button" data-m="mission">Learn something new</button>
 <button type="button" data-m="pupil">Teach Tej a topic</button>
 <button type="button" data-w>Write or edit</button>
+<button type="button" data-m="kid10">Explain like I'm 10</button>
+<button type="button" data-m="hindi">हिंदी में</button>
 </div>
 </div>
 </main>
@@ -155,7 +177,7 @@ button.srow:hover{background:var(--soft)}
 <div id="mode" hidden></div>
 <div class="row">
 <textarea id="box" rows="1" placeholder="Message Tej AI" aria-label="Your message"></textarea>
-<button type="button" id="mic" class="round" aria-label="Voice typing">🎤</button>
+<button type="button" id="mic" class="round" aria-label="Voice typing"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg></button>
 <button id="send" type="submit" class="round" aria-label="Send">➤</button>
 </div>
 </form>
@@ -210,22 +232,38 @@ button.srow:hover{background:var(--soft)}
 <script>
 const $=id=>document.getElementById(id);
 const log=$("log"),box=$("box"),send=$("send"),main=$("main"),empty=$("empty");
-const RULES="You are Tej AI, a friendly assistant for study, coding and daily tasks. Speak English by default. When the user asks for another language (Hindi, Nepali or any other), keep using it until they ask to change. Teach coding step by step. Teach ethical hacking for defence and legal practice, on the learner's own systems or practice labs, never to attack others. Search the web when current facts are needed. Use plain words. Do not use markdown except ``` fences for code.";
+const RULES="You are Tej AI, a friendly assistant for study, coding and daily tasks. Speak English by default. When the user asks for another language (Hindi, Nepali or any other), keep using it until they ask to change. Teach coding step by step. Teach ethical hacking for defence and legal practice, on the learner's own systems or practice labs, never to attack others. Search the web when current facts are needed. Use plain words. Do not use markdown except ``` fences for code. Never use or repeat the user's name anywhere in an answer: no greeting, no addressing the user, just the answer. Keep answers short and direct: a simple factual question (who, when, what year, what is X) gets a single short sentence with ONLY the direct answer, nothing the user did not ask for, no extra facts, no lead-in and no closing.";
 const MODES={
   pupil:["Teach Tej","Type a topic you want to teach Tej","Act as a curious student. The user teaches you a topic. Ask one question at a time, point out mistakes kindly, and give a score out of 10 after a few answers."],
   council:["3 advisors","Type your question or problem","Answer every message with three short views labelled Teacher, Friend and Critic, then one final advice."],
   mission:["Mission mode","Type the topic you want to learn","Teach the topic as a game. One level at a time with a tiny lesson and one challenge. Track XP, and only move up when the answer is right."],
-  future:["Future me","Say hi to your future self","Role-play as an imagined version of the user 10 years from now. Be encouraging and realistic, ask about their goals, and make clear it is imagination if they take it as a prediction."]
+  future:["Future me","Say hi to your future self","Role-play as an imagined version of the user 10 years from now. Be encouraging and realistic, ask about their goals, and make clear it is imagination if they take it as a prediction."],
+  kid10:["Explain like I'm 10","Ask anything. Answers come simple, like you are 10","Explain every answer in very simple words, as if teaching a 10-year-old child: short sentences, easy words, one everyday example each time. Always answer in Hindi."],
+  hindi:["Hindi mode","Ask anything. Answers come in Hindi","Always answer in Hindi, in simple friendly words."]
 };
 let chats=[],chat,turns,ctl=null,speakingBtn=null,auto=false,mem=[];
+let stEl=null,stTimer=0;function killStatus(){clearTimeout(stTimer);if(stEl){stEl.remove();stEl=null}}
 try{auto=localStorage.getItem("tejauto")==="1";mem=JSON.parse(localStorage.getItem("tejmem")||"[]");if(!Array.isArray(mem))mem=[]}catch(e){}
 const memSave=()=>{try{localStorage.setItem("tejmem",JSON.stringify(mem.slice(-20)))}catch(e){}};
 const natTts=()=>window.TejNative&&typeof window.TejNative.speak==="function"?window.TejNative:null;
 let natSpeaking=false;
 const ttsOK=()=>!!(window.speechSynthesis||natTts());
 function natStopTts(){try{const b=natTts();if(b&&natSpeaking)b.stop()}catch(e){}}
-window.tejTtsDone=()=>{natSpeaking=false;if(speakingBtn){speakingBtn.textContent="🔊 Listen";speakingBtn=null}};
-function stopSpeak(){natStopTts();if(window.speechSynthesis)speechSynthesis.cancel();natSpeaking=false;if(speakingBtn){speakingBtn.textContent="🔊 Listen";speakingBtn=null}}
+window.tejTtsDone=()=>{natSpeaking=false;if(speakingBtn){speakingBtn.classList.remove("speaking");speakingBtn=null}};
+function stopSpeak(){natStopTts();if(window.speechSynthesis)speechSynthesis.cancel();natSpeaking=false;if(speakingBtn){speakingBtn.classList.remove("speaking");speakingBtn=null}}
+function bestVoice(hi){
+  const vs=speechSynthesis.getVoices()||[];
+  const cand=vs.filter(v=>v.lang&&v.lang.replace("_","-").toLowerCase().startsWith(hi?"hi":"en"));
+  const score=v=>{const n=(v.name||"").toLowerCase();let s=0;
+    if(/natural|neural/.test(n))s+=6;
+    if(n.includes("google"))s+=5;
+    if(n.includes("microsoft"))s+=4;
+    if(v.lang.replace("_","-").toLowerCase()===(hi?"hi-in":"en-in"))s+=2;
+    if(v.default)s++;
+    return s};
+  const pool=cand.length?cand:vs;
+  return pool.sort((a,b)=>score(b)-score(a))[0];
+}
 function speak(text,btn){
   stopSpeak();
   const t=String(text).replace(/```[\w+-]*\n?/g," ").replace(/```/g,"").replace(/https?:\/\/\S+/g," link ").trim();
@@ -233,16 +271,16 @@ function speak(text,btn){
   const hi=/[\u0900-\u097F]/.test(t);
   const lang=hi?"hi-IN":"en-IN";
   const br=natTts();
-  if(br){try{br.speak(t,lang);natSpeaking=true;if(btn){speakingBtn=btn;btn.textContent="⏹ Stop"}return}catch(e){}}
+  if(br){try{br.speak(t,lang);natSpeaking=true;if(btn){speakingBtn=btn;btn.classList.add("speaking")}return}catch(e){}}
   if(!window.speechSynthesis){note("Listen \u0905\u092D\u0940 \u0907\u0938 app \u092E\u0947\u0902 support \u0928\u0939\u0940\u0902 \u0939\u0948, \u0905\u0917\u0932\u0947 APK \u0905\u092A\u0921\u0947\u091F \u092E\u0947\u0902 \u0906\u090F\u0917\u093E\u0964");return}
   const u=new SpeechSynthesisUtterance(t);
   u.lang=lang;
-  const vs=speechSynthesis.getVoices();
-  const v=vs.find(v=>v.lang&&v.lang.replace("_","-").toLowerCase()===lang.toLowerCase())||vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith(hi?"hi":"en-in"))||vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith(hi?"hi":"en"));
+  const v=bestVoice(hi);
   if(v)u.voice=v;
-  u.onend=u.onerror=()=>{if(btn&&speakingBtn===btn){speakingBtn=null;btn.textContent="🔊 Listen"}};
+  u.rate=0.97;
+  u.onend=u.onerror=()=>{if(btn&&speakingBtn===btn){speakingBtn=null;btn.classList.remove("speaking")}};
   speechSynthesis.onvoiceschanged=()=>{};
-  if(btn){speakingBtn=btn;btn.textContent="⏹ Stop"}
+  if(btn){speakingBtn=btn;btn.classList.add("speaking")}
   speechSynthesis.speak(u);
 }
 const blank=mode=>({id:Date.now()+"-"+Math.random(),mode:mode||"",turns:[]});
@@ -263,35 +301,62 @@ function fill(el,text){
     else el.append(part);
   });
 }
-function addSources(el,list){
-  (list||[]).filter(x=>/^https?:\/\//.test(x.url)).slice(0,5).forEach(x=>{
-    const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener";a.textContent="\n🔗 "+(x.title||x.url);a.style.color="var(--accent)";el.append(a);
-  });
+function addSources(el,list){/* sources no longer shown under replies (user: links pollute copied text) */}
+const icCopy='<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const icUp='<svg viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
+const icDown='<svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>';
+const icVol='<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+const icShare='<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+const icMore='<svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+const icCheck='<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
+function actBtn(svg,tip,fn){const b=document.createElement("button");b.type="button";b.title=tip;b.setAttribute("aria-label",tip);b.innerHTML=svg;b.onclick=e=>{e.stopPropagation();fn(b,e)};return b}
+function actions(d){
+  const row=document.createElement("div");row.className="acts";
+  const cp=actBtn(icCopy,"Copy",()=>copyMsg(d,row));cp.className="copy";row.append(cp);
+  const up=actBtn(icUp,"Good answer",()=>rate(row,0));up.className="rate";
+  const dn=actBtn(icDown,"Bad answer",()=>rate(row,1));dn.className="rate";
+  row.append(up,dn);
+  if(ttsOK())row.append(actBtn(icVol,"Listen",b=>speakingBtn===b?stopSpeak():speak(d.textContent,b)));
+  row.append(actBtn(icShare,"Share",()=>shareMsg(d)),actBtn(icMore,"More",b=>moreMenu(b,d)));
+  return row;
 }
-function bubble(role,text){
+async function copyMsg(d,row){
+  const t=d.textContent||"";
+  try{await navigator.clipboard.writeText(t)}catch(e){const ta=document.createElement("textarea");ta.value=t;document.body.append(ta);ta.select();document.execCommand("copy");ta.remove()}
+  if(row){const c=row.querySelector(".copy");if(c){c.innerHTML=icCheck;c.classList.add("ok");setTimeout(()=>{c.innerHTML=icCopy;c.classList.remove("ok")},1200)}}
+}
+function rate(row,i){
+  const bs=row.querySelectorAll(".rate"),b=bs[i],o=bs[1-i],was=b.classList.contains("on");
+  o.classList.remove("on");b.classList.toggle("on",!was);
+}
+async function shareMsg(d){
+  const t=d.textContent||"";
+  if(navigator.share){try{await navigator.share({text:t})}catch(e){}}
+  else{try{await navigator.clipboard.writeText(t);note("Copied for sharing")}catch(e){}}
+}
+function moreMenu(btn,d){
+  document.querySelectorAll(".amenu").forEach(m=>m.remove());
+  const m=document.createElement("div");m.className="amenu";
+  const mk=(svg,label,fn)=>{const b=document.createElement("button");b.type="button";b.innerHTML=svg+"<span>"+label+"</span>";b.onclick=e=>{e.stopPropagation();m.remove();fn()};m.append(b)};
+  mk(icCopy,"Copy",()=>copyMsg(d));
+  mk(icShare,"Share",()=>shareMsg(d));
+  document.body.append(m);
+  const r=btn.getBoundingClientRect(),h=m.offsetHeight;
+  let top=r.bottom+6;if(top+h>window.innerHeight-8)top=r.top-h-6;
+  m.style.top=Math.max(8,top)+"px";m.style.left=Math.max(8,Math.min(r.left,window.innerWidth-m.offsetWidth-8))+"px";
+  setTimeout(()=>{const close=e=>{if(!m.contains(e.target)){m.remove();document.removeEventListener("pointerdown",close)}};document.addEventListener("pointerdown",close)},0);
+}
+function bubble(role,text,deferActs){
   const d=document.createElement("div");d.className="msg "+role;fill(d,text);log.append(d);
-  if(role==="assistant"&&ttsOK()){
-    const b=document.createElement("button");b.type="button";b.className="tool listen";b.textContent="🔊 Listen";
-    b.onclick=()=>{speakingBtn===b?stopSpeak():speak(d.textContent,b)};
-    log.append(b);
-  }
+  if(role==="assistant"&&!deferActs)log.append(actions(d));
   empty.hidden=true;main.scrollTop=main.scrollHeight;return d;
 }
-function simpler(){
-  log.querySelectorAll(".explain,.chip").forEach(b=>b.remove());
-  if(!turns.length||turns[turns.length-1].role!=="assistant")return;
-  const last=turns[turns.length-1].content||"",hi=/[\u0900-\u097F]/.test(last);
-  const chips=hi?[["📖 और आसान भाषा में","Explain your last answer again in simpler words with one example. Use the same language."],["✍️ एक उदाहरण दो","Give one clear real-life example of your last answer. Use the same language."],["🌐 English me","Translate your last answer into English."]]:[["📖 Explain more","Explain your last answer again in simpler words with one example. Use the same language."],["✍️ Give an example","Give one clear real-life example of your last answer. Use the same language."],["🌐 हिंदी में","Answer in Hindi from now on."]];
-  chips.forEach(ch=>{const c=document.createElement("button");c.type="button";c.className="tool chip";c.textContent=ch[0];c.onclick=()=>ask(ch[1]);log.append(c)});
-  const b=document.createElement("button");b.type="button";b.className="tool explain";b.textContent="🍼 Explain like I'm 10";
-  b.onclick=()=>ask("Explain your last answer in very simple words, like I am 10, with one example. Use the same language.");
-  log.append(b);
-}
-function stop(){ctl?.abort();ctl=null;send.textContent="➤"}
+function simpler(){log.querySelectorAll(".chiprow").forEach(b=>b.remove())}
+function stop(){ctl?.abort();ctl=null;killStatus();send.textContent="➤"}
 function show(c){
   stop();stopSpeak();chat=c;turns=c.turns;log.textContent="";empty.hidden=turns.length>0||!!c.mode;
   turns.forEach(t=>addSources(bubble(t.role,t.content),t.sources));
-  const m=MODES[c.mode];$("mode").hidden=!m;$("mode").textContent=m?"Mode: "+m[0]:"";
+  const m=MODES[c.mode];$("mode").hidden=!m;$("mode").textContent=m?"Mode: "+m[0]:"";box.placeholder=m?m[1]:"Ask Tej AI";
   box.placeholder=m?m[1]:"Ask Tej AI";
   simpler();
 }
@@ -319,18 +384,22 @@ async function ask(text){
   if(ctl||!text)return;
   const mm=text.match(/^(?:remember this|remember|yaad rakho|याद रखो)\s*[:\-]?\s*(.{3,140})/i);
   if(mm){const f=mm[1].trim();mem.push(f);memSave();bubble("user",text);const ok=bubble("assistant","Saved. I will remember: "+f);turns.push({role:"user",content:text},{role:"assistant",content:ok.textContent});save();simpler();return}
-  log.querySelectorAll(".explain,.chip").forEach(b=>b.remove());stopSpeak();
+  killStatus();log.querySelectorAll(".chiprow").forEach(b=>b.remove());stopSpeak();
   const mine=ctl=new AbortController();
   send.textContent="■";
   bubble("user",text);
-  const out=bubble("assistant","Thinking...");
+  stEl=document.createElement("div");stEl.className="status";stEl.textContent="Thinking...";log.append(stEl);
+  stTimer=setTimeout(()=>{if(stEl)stEl.textContent="Searching the web..."},2000);
+  const out=bubble("assistant","",true);
+  let started=false;
   turns.push({role:"user",content:text});save();
   let answer="",note="",sources=[];
   try{
     const sample=await ready;
     if(!sample)throw{code:"unavailable"};
-    const mctx=(mem.length?"\nFacts you remember about this user, told by the user earlier. Use them when relevant:\n- "+mem.join("\n- "):"")+(name?"\nThe user's name is "+name+".":"");
+    const mctx=(mem.length?"\nFacts you remember about this user, told by the user earlier. Use them when relevant:\n- "+mem.join("\n- "):"")+"";
     const r=await sample([{role:"user",content:RULES+(lang==="hi"?" Always answer in Hindi.":lang==="en"?" Always answer in English.":"")+mctx+(MODES[chat.mode]?" "+MODES[chat.mode][2]:"")},...turns.slice(-20).map(({role,content})=>({role,content}))],{webSearch:true,cache:false,signal:mine.signal,onText:({text})=>{
+      if(!started){started=true;killStatus()}
       const near=main.scrollHeight-main.scrollTop-main.clientHeight<80;
       fill(out,text);if(near)main.scrollTop=main.scrollHeight;
     }});
@@ -340,9 +409,10 @@ async function ask(text){
     note={cancelled:"Stopped.",rate_limited:"Limit reached. Try again later.",unavailable:"AI is not available right now. Please try again in a little while.",not_granted:"AI permission was not allowed.",refused:"I can't help with that one."}[e.code]||"Something went wrong. Please send again.";
   }
   if(mine===ctl){
+    killStatus();
     fill(out,[answer,note].filter(Boolean).join("\n\n"));
     if(auto&&answer&&ttsOK())speak(answer);
-    addSources(out,sources);
+    if(answer)out.after(actions(out));
     if(answer)turns.push({role:"assistant",content:answer,sources});else turns.pop();
     save();ctl=null;send.textContent="➤";simpler();
   }
@@ -358,6 +428,7 @@ $("new").onclick=()=>show(blank());
 $("menu").onclick=()=>drawer(true);
 $("close").onclick=$("shade").onclick=()=>drawer(false);
 let rec=null,recTimer=null;
+const MICICON='<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg>';
 const mic=$("mic");
 function note(t){$("mode").hidden=!t;$("mode").textContent=t}
 mic.onclick=async()=>{
@@ -371,7 +442,7 @@ mic.onclick=async()=>{
   rec.ondataavailable=e=>parts.push(e.data);
   rec.onstop=async()=>{
     clearTimeout(recTimer);stream.getTracks().forEach(t=>t.stop());rec=null;
-    mic.classList.remove("rec");mic.textContent="🎤";mic.disabled=true;note("Writing your words...");
+    mic.classList.remove("rec");mic.innerHTML=MICICON;mic.disabled=true;note("Writing your words...");
     try{
       const res=await fetch("/stt",{method:"POST",body:new Blob(parts)});
       if(!res.ok)throw 0;
@@ -401,6 +472,7 @@ $("start").onclick=()=>{
 };
 $("me").onclick=()=>{drawer(false);$("name").value=name||"";$("hello").hidden=false};
 $("guestbtn").onclick=()=>{$("authbtns").hidden=true;$("namelogin").hidden=false;try{$("name").focus()}catch(e){}};
+if(location.protocol==="file:"){var g1=document.getElementById("g_id_onload"),g2=document.querySelector(".g_id_signin");if(g1)g1.remove();if(g2)g2.remove();var gbtn=document.createElement("button");gbtn.type="button";gbtn.className="go";gbtn.textContent="Continue with Google";gbtn.onclick=function(){try{location.href="intent://tejai.tejaiapp.workers.dev/?applogin=1#Intent;scheme=https;action=android.intent.action.VIEW;end"}catch(e){}};var gab=document.getElementById("authbtns");if(gab)gab.insertBefore(gbtn,document.getElementById("guestbtn"));}
 const ab=$("auto");ab.textContent=auto?"Auto-speak: On":"Auto-speak: Off";
 ab.onclick=()=>{auto=!auto;try{localStorage.setItem("tejauto",auto?"1":"0")}catch(e){}
   ab.textContent=auto?"Auto-speak: On":"Auto-speak: Off";if(!auto)stopSpeak()};
@@ -425,7 +497,7 @@ function handleGoogleLogin(resp){
     var n=(p.name||p.email||"").trim();
     try{localStorage.setItem("tejname",n);
         localStorage.setItem("tejgoogle",JSON.stringify({email:p.email,picture:p.picture}));}catch(e){}
-    setName(n);$("name").value=n;$("hello").hidden=true;
+    setName(n);$("name").value=n;$("hello").hidden=true;lastCred=resp.credential;var sbShown=maybeSetup(p);if(appLogin&&!sbShown)sbReturn();
   }catch(e){}
 }
 </script>
@@ -457,4 +529,81 @@ let lang="auto";try{lang=localStorage.getItem("tejlang")||"auto"}catch(e){}
 const langNames={auto:"Auto",en:"English",hi:"हिंदी"};
 (function(){const lv=document.getElementById("langval");if(lv)lv.textContent=langNames[lang]||"Auto"})();
 $("langrow").onclick=()=>{lang=lang==="auto"?"en":lang==="en"?"hi":"auto";try{localStorage.setItem("tejlang",lang)}catch(e){}const lv=document.getElementById("langval");if(lv)lv.textContent=langNames[lang]||"Auto"};
+</script>
+
+<style>
+#setupbox{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+#setupbox .card{width:100%;max-width:420px;text-align:center;display:flex;flex-direction:column;gap:10px}
+#setupbox h2{font-size:22px;margin:0}
+#setupbox .hint{color:var(--muted);font-size:13.5px;margin:0}
+#sbemail{color:var(--muted);font-size:12.5px;margin:0;word-break:break-all}
+#setupbox input,#setupbox select{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:var(--soft);color:var(--fg);box-sizing:border-box}
+#sbrow{display:flex;gap:8px}
+#sbrow select{min-width:0;flex:1}
+#sberr{color:#c5221f;font-size:13px;margin:0}
+#sbsave{background:var(--accent);color:#fff;border:none;border-radius:24px;padding:12px 22px;font-size:15px;font-weight:600}
+#sbskip{background:transparent;color:var(--muted);border:none;font-size:13px}
+</style>
+<div id='setupbox' hidden>
+<div class='card'>
+<h2>Customize your profile</h2>
+<p class='hint' id='sbfor'></p>
+<input id='sbname' maxlength='30' placeholder='Your name' aria-label='Your name'>
+<div id='sbrow'>
+<select id='sbd' aria-label='Day of birth'><option value=''>Day</option></select>
+<select id='sbm' aria-label='Month of birth'><option value=''>Month</option></select>
+<select id='sby' aria-label='Year of birth'><option value=''>Year</option></select>
+</div>
+<p id='sberr' hidden>Enter your name and a valid date of birth</p>
+<button id='sbsave' type='button'>Save</button>
+<button id='sbskip' type='button'>Skip for now</button>
+</div>
+</div>
+<script>
+var lastCred=null,appLogin=false;
+try{appLogin=new URLSearchParams(location.search).get('applogin')==='1'}catch(e){appLogin=false}
+var sbProfile=null;
+function maybeSetup(p){
+  try{
+    var k='tejprofile_'+(p.email||'');
+    var saved=null;
+    try{saved=JSON.parse(localStorage.getItem(k)||'null')}catch(e){saved=null}
+    if(saved)return false;
+    sbProfile=p||{};
+    $('setupbox').hidden=false;
+    var d=$('sbd'),m=$('sbm'),y=$('sby');
+    if(d.options.length<2){
+      for(var i=1;i<=31;i++)d.appendChild(new Option(i,i));
+      var mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      for(var j=0;j<12;j++)m.appendChild(new Option(mn[j],j+1));
+      var ny=new Date().getFullYear();
+      for(var yy=ny;yy>=1920;yy--)y.appendChild(new Option(yy,yy));
+    }
+    $('sbname').value=String(p.name||p.email||'').trim();
+    $('sbfor').textContent=p.email?String(p.email):'';
+    return true;
+  }catch(e){return false}
+}
+function sbValid(){
+  var dd=$('sbd').value,mm=$('sbm').value,yy=$('sby').value,n=$('sbname').value.trim();
+  if(!n||!dd||!mm||!yy)return false;
+  var dt=new Date(Number(yy),Number(mm)-1,Number(dd));
+  if(dt.getFullYear()!==Number(yy)||dt.getMonth()!==Number(mm)-1||dt.getDate()!==Number(dd))return false;
+  if(dt>new Date())return false;
+  return true;
+}
+$('sbsave').onclick=function(){
+  if(!sbValid()){$('sberr').hidden=false;return}
+  var n=$('sbname').value.trim(),dd=$('sbd').value,mm=$('sbm').value,yy=$('sby').value;
+  var dob=yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0');
+  try{localStorage.setItem('tejprofile_'+(sbProfile&&sbProfile.email||''),JSON.stringify({name:n,dob:dob}))}catch(e){}
+  try{localStorage.setItem('tejname',n)}catch(e){}
+  name=n;setName(n);$('name').value=n;$('setupbox').hidden=true;
+  if(appLogin)sbReturn();
+};
+$('sbskip').onclick=function(){$('setupbox').hidden=true;if(appLogin)sbReturn()};
+function sbReturn(){
+  if(!lastCred)return;
+  try{location.href='tejai://login#t='+lastCred}catch(e){}
+}
 </script>
