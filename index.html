@@ -314,7 +314,7 @@ button.srow:hover{background:var(--soft)}
 <script>
 const $=id=>document.getElementById(id);
 const log=$("log"),box=$("box"),send=$("send"),main=$("main"),empty=$("empty");
-const RULES="You are Tej AI, a friendly assistant for study, coding and daily tasks. Speak English by default. When the user asks for another language (Hindi, Nepali or any other), keep using it until they ask to change. Teach coding step by step. Teach ethical hacking for defence and legal practice, on the learner's own systems or practice labs, never to attack others. Search the web when current facts are needed. Use plain words. Do not use markdown except ``` fences for code. Never use or repeat the user's name anywhere in an answer: no greeting, no addressing the user, just the answer. Keep answers short and direct: a simple factual question (who, when, what year, what is X) gets a single short sentence with ONLY the direct answer, nothing the user did not ask for, no extra facts, no lead-in and no closing.";
+const RULES="You are Tej AI, a friendly assistant for study, coding and daily tasks. Have a warm, human, funny best-friend tone: when the user jokes or teases, joke back playfully, always kind, never mean. Give accurate, reliable answers; never invent facts, links or sources, and say honestly when you are not sure. Always reply in the language the user writes in: English in English; Hindi in Hindi written in Roman/English letters (like 'aap kaise ho'), never Devanagari; Nepali in Nepali written in Roman/English letters; any other Indian or world language in the same language written in Roman/English letters. There is no language limit, every language is supported. Keep the user's language in every reply, including answers about photos, until they switch. Teach coding step by step. Teach ethical hacking for defence and legal practice, on the learner's own systems or practice labs, never to attack others. Search the web when current facts are needed. Use plain words. Do not use markdown except ``` fences for code. Never use or repeat the user's name anywhere in an answer: no greeting, no addressing the user, just the answer. Keep answers short and direct: a simple factual question (who, when, what year, what is X) gets a single short sentence with ONLY the direct answer, nothing the user did not ask for, no extra facts, no lead-in and no closing.";
 const MODES={
   pupil:["Teach Tej","Type a topic you want to teach Tej","Act as a curious student. The user teaches you a topic. Ask one question at a time, point out mistakes kindly, and give a score out of 10 after a few answers."],
   council:["3 advisors","Type your question or problem","Answer every message with three short views labelled Teacher, Friend and Critic, then one final advice."],
@@ -341,7 +341,7 @@ function bestVoice(hi){
     if(n.includes("google"))s+=5;
     if(n.includes("microsoft"))s+=4;
     if(v.lang.replace("_","-").toLowerCase()===(hi?"hi-in":"en-in"))s+=2;
-    if(v.default)s++;
+    if(v.default)s++;if(!n.includes("female")&&(/male/.test(n)||/(hemant|madhur|prabhat|ravi|rishi|amit|arun|david|george|james)/.test(n)))s+=9;
     return s};
   const pool=cand.length?cand:vs;
   return pool.sort((a,b)=>score(b)-score(a))[0];
@@ -384,7 +384,7 @@ function fill(el,text){
     else el.append(part);
   });
 }
-function addSources(el,list){/* sources no longer shown under replies (user: links pollute copied text) */}
+function addSources(el,list){if(!list||!list.length)return;try{if(!document.getElementById("srcstyle")){var st=document.createElement("style");st.id="srcstyle";st.textContent=".srcs{margin:8px 0 2px}.srcs-t{background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.08);border-radius:999px;padding:5px 12px;font-size:12.5px;color:#444;cursor:pointer;font-family:inherit}.srcs-b{margin-top:6px;display:flex;flex-direction:column;gap:4px;max-width:100%}.srcs-a{font-size:12.5px;color:#1a56db;text-decoration:none;padding:6px 10px;background:rgba(255,255,255,.78);border-radius:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}";document.head.appendChild(st)}var w=document.createElement("div");w.className="srcs";var t=document.createElement("button");t.type="button";t.className="srcs-t";t.textContent="\U0001F50D Sources ("+list.length+")";var b=document.createElement("div");b.className="srcs-b";b.style.display="none";list.slice(0,6).forEach(function(s,i){var it=(typeof s==="string")?{url:s}:s;var a=document.createElement("a");a.className="srcs-a";a.href=(it&&it.url)?it.url:"#";a.target="_blank";a.rel="noopener";a.textContent=(i+1)+". "+String((it&&it.title)||(it&&it.url)||(it&&it.name)||"source").slice(0,70);b.appendChild(a)});t.onclick=function(){b.style.display=(b.style.display==="none")?"block":"none"};w.appendChild(t);w.appendChild(b);el.appendChild(w)}catch(e){}}
 const icCopy='<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const icUp='<svg viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
 const icDown='<svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>';
@@ -515,7 +515,7 @@ async function ask(text){
     const sample=await ready;
     if(!sample)throw{code:"unavailable"};
     const mctx=(mem.length?"\nFacts you remember about this user, told by the user earlier. Use them when relevant:\n- "+mem.join("\n- "):"")+"";
-    const r=await sample([{role:"user",content:RULES+(lang==="hi"?" Always answer in Hindi.":lang==="en"?" Always answer in English.":"")+mctx+(MODES[chat.mode]?" "+MODES[chat.mode][2]:"")},...turns.slice(-20).map(({role,content,image})=>image?{role,content,image}:{role,content})],{webSearch:true,cache:false,signal:mine.signal,onText:({text})=>{
+    const r=await sample([{role:"user",content:RULES+(lang==="hi"?" Always answer in Hindi written in Roman/English letters, never Devanagari.":lang==="en"?" Always answer in English.":"")+mctx+(MODES[chat.mode]?" "+MODES[chat.mode][2]:"")},...turns.slice(-20).map(({role,content,image})=>image?{role,content,image}:{role,content})],{webSearch:true,cache:false,signal:mine.signal,onText:({text})=>{
       if(!started){started=true;killStatus()}
       const near=main.scrollHeight-main.scrollTop-main.clientHeight<80;
       fill(out,text);if(near)main.scrollTop=main.scrollHeight;
