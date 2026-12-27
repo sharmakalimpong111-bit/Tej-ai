@@ -137,6 +137,16 @@ button.srow:hover{background:var(--soft)}
 .sval{color:var(--muted);font-size:13.5px}
 .chev{color:var(--muted);font-size:18px}
 .ava{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none}
+#rmpop{position:fixed;left:50%;transform:translateX(-50%);bottom:110px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:6px;z-index:70}
+#rmpop button{display:flex;align-items:center;gap:9px;border:none;background:transparent;color:#d93025;font:inherit;font-size:14.5px;font-weight:600;padding:10px 16px;border-radius:10px}
+#rmpop button:active{background:var(--soft)}
+#rmpop button svg{width:18px;height:18px;stroke:#d93025;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#dotmenu,#photomenu{position:fixed;z-index:70;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:6px;min-width:170px}
+#dotmenu button,#photomenu button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:none;background:transparent;font:inherit;font-size:14.5px;font-weight:600;color:var(--fg);padding:10px 14px;border-radius:10px}
+#dotmenu button:active,#photomenu button:active{background:var(--soft)}
+#dotmenu button svg,#photomenu button svg{width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#photorow svg{width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#drawer .cap{text-align:center}
 .pad{padding:12px 16px 14px}
 .pad .go{margin-top:8px;align-self:flex-start;font-size:12.5px;padding:7px 14px}
 </style>
@@ -162,7 +172,7 @@ button.srow:hover{background:var(--soft)}
 <div id="list" style="display:flex;flex-direction:column;gap:2px"></div>
 <div class="foot">
 <button id="chatbtn" type="button" class="go">✎ New chat</button>
-<button id="gear" type="button" class="go">⚙ Settings</button>
+<button id="gear" type="button" class="go" aria-label="Menu" title="Menu" style="font-size:17px;padding:9px 13px">⋮</button>
 <button id="me" type="button" aria-label="Your account">🙂</button>
 </div>
 </aside>
@@ -224,6 +234,9 @@ button.srow:hover{background:var(--soft)}
 <div class="card">
 <button id="acctrow" type="button" class="srow"><span id="savatar" class="ava">🙂</span><span class="slab">Account</span><span id="sname" class="sval"></span><span class="chev">›</span></button>
 <button id="namerow" type="button" class="srow bline"><span class="ic">✎</span><span class="slab">Change name</span><span class="chev">›</span></button>
+<button id="photorow" type="button" class="srow bline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.2L9 3h6l1.8 3H20a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.6"/></svg><span class="slab">Profile photo</span><span class="chev">›</span></button>
+<input id="pcamf" type="file" accept="image/*" capture="environment" hidden>
+<input id="pgalf" type="file" accept="image/*" hidden>
 <div id="renamebox" class="bline pad" hidden>
 <input id="rename" type="text" placeholder="Your name" maxlength="24" aria-label="Your name">
 <button id="renamesave" type="button" class="go">Save name</button>
@@ -260,6 +273,8 @@ button.srow:hover{background:var(--soft)}
 </section>
 <script>window.claude={use:async()=>async(messages,o)=>{
   let r;
+  const RULES="BEHAVIOUR RULES (top priority): 1) If the user message is only a greeting (hi, hii, hello, hey, hlw, namaste, suprabhat, good morning, good afternoon, good evening, good night, kaise ho, kya haal, how are you) or only a test word (test, ok, hmm, thanks) or only a name, reply with ONE short warm line in the same language, like 'Hello! Kaisa hai din?' or 'Hello Anmol! Kaise ho?'. Never introduce yourself, never list features. 2) NEVER describe Anmol Sharma, Tej Labs or who built you unless the user explicitly asks who made you or who is your developer; even then two short lines maximum. 3) If the user types a person name, treat it as them telling their own name: greet them personally; they are a user, not the developer. 4) Never run a web search for greetings, small talk, test words or bare names. 5) Match length to the question: small talk and short factual questions get ONE-line answers.";
+  if(!(messages&&messages[0]&&messages[0].role==="system"))messages=[{role:"system",content:RULES}].concat(messages||[]);
   try{r=await fetch("/api",{method:"POST",body:JSON.stringify({messages,name:(function(){try{return localStorage.getItem("tejname")||""}catch(e){return ""}})()}),signal:o.signal})}
   catch(e){throw{code:e.name==="AbortError"?"cancelled":"upstream_error"}}
   if(!r.ok)throw{code:r.status===429?"rate_limited":"upstream_error"};
@@ -404,16 +419,23 @@ function drawer(open){
   const q=$("search").value.trim().toLowerCase();
   chats.filter(c=>c.turns.some(t=>t.content.toLowerCase().includes(q))).forEach(c=>{
     const row=document.createElement("div");row.className="item";
-    const a=document.createElement("button"),x=document.createElement("button");a.type=x.type="button";
+    const a=document.createElement("button");a.type="button";
     a.textContent=c.turns[0].content;if(c===chat)a.className="on";
     a.onclick=()=>{show(c);drawer(false)};
-    x.textContent="Delete";x.setAttribute("aria-label","Delete chat");
-    x.onclick=()=>{
-      if(x.textContent==="Delete"){x.textContent="Delete?";return}
-      chats=chats.filter(y=>y!==c);if(c===chat)show(blank());save();drawer(true);
-    };
-    row.append(a,x);list.append(row);
+    let lpT=null;
+    a.addEventListener("touchstart",function(){lpT=setTimeout(function(){lpT=null;chatRemove(c)},520)},{passive:true});
+    ["touchend","touchmove","touchcancel"].forEach(function(ev){a.addEventListener(ev,function(){if(lpT){clearTimeout(lpT);lpT=null}},{passive:true})});
+    a.addEventListener("contextmenu",function(e){e.preventDefault();chatRemove(c)});
+    row.append(a);list.append(row);
   });
+}
+function chatRemove(c){
+  const old=$("rmpop");if(old)old.remove();
+  const p=document.createElement("div");p.id="rmpop";
+  p.innerHTML='<button type="button" id="rmdel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>Remove</button>';
+  document.body.append(p);
+  $("rmdel").onclick=()=>{chats=chats.filter(y=>y!==c);if(c===chat)show(blank());save();p.remove();drawer(true)};
+  setTimeout(()=>{document.addEventListener("click",function h(ev){if(!p.contains(ev.target)){p.remove();document.removeEventListener("click",h)}})},0);
 }
 show(blank());
 const ready=window.claude?.use?window.claude.use("sample"):Promise.resolve(null);
@@ -567,14 +589,72 @@ function handleGoogleLogin(resp){
 </script>
 
 <script>
+var OWNER_EMAILS=["sharmakalimpong111@gmail.com","anmolsharmaaa838@gmail.com"];
+var TICK='<svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px" aria-label="Owner account"><circle cx="12" cy="12" r="11" fill="#1a73e8"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function ownerTick(){try{var g=JSON.parse(localStorage.getItem("tejgoogle")||"null");return !!(g&&g.email&&OWNER_EMAILS.indexOf(String(g.email).toLowerCase())>=0)}catch(e){return false}}
+function esc2(v){return String(v).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function ownerTickUI(){try{var sn=$("sname");if(sn&&ownerTick()&&!sn.dataset.tick){sn.insertAdjacentHTML("afterend",TICK);sn.dataset.tick="1"}}catch(e){}}
+</script>
+
+<script>
 const setEl=$("settings");
-function openSettings(){drawer(false);setEl.hidden=false;memView();}
-$("gear").onclick=openSettings;
+function openSettings(){drawer(false);setEl.hidden=false;memView();ownerTickUI();applyPhoto();}
+function openDotmenu(){
+  const old=$("dotmenu");if(old){old.remove();return}
+  const g=$("gear"),r=g.getBoundingClientRect();
+  const p=document.createElement("div");p.id="dotmenu";
+  p.innerHTML='<button type="button" id="dmprof"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile</button><button type="button" id="dmset"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5"/><path d="M12 18.5V21"/><path d="M3 12h2.5"/><path d="M18.5 12H21"/><path d="M5.6 5.6l1.8 1.8"/><path d="M16.6 16.6l1.8 1.8"/><path d="M18.4 5.6l-1.8 1.8"/><path d="M7.4 16.6l-1.8 1.8"/></svg>Settings</button>';
+  p.style.left=Math.min(Math.max(12,r.left),Math.max(12,innerWidth-182))+"px";
+  p.style.bottom=(innerHeight-r.top+10)+"px";
+  document.body.append(p);
+  $("dmprof").onclick=()=>{p.remove()};
+  $("dmset").onclick=()=>{p.remove();openSettings()};
+  setTimeout(()=>{document.addEventListener("click",function h(ev){if(!p.contains(ev.target)&&ev.target!==g){p.remove();document.removeEventListener("click",h)}})},0);
+}
+$("gear").onclick=openDotmenu;
 $("sback").onclick=()=>setEl.hidden=true;
 const openAccount=()=>{const r=$("renamebox");if(r)r.hidden=!r.hidden;const inp=$("rename");if(inp&&r&&!r.hidden){inp.value=name||"";inp.focus()}};
 $("renamesave").onclick=()=>{const v=$("rename").value.trim();if(v){name=v;try{localStorage.setItem("tejname",v)}catch(e){}setName(v)}$("renamebox").hidden=true};
 $("rename").onkeydown=e=>{if(e.key==="Enter"){$("renamesave").onclick()}};
+
 $("acctrow").onclick=openAccount;
+function applyPhoto(){
+  var ph=null;try{ph=localStorage.getItem("tejphoto")}catch(e){}
+  var sv=$("savatar"),me=$("me");
+  if(ph&&sv){sv.textContent="";sv.style.background="transparent";var im=document.createElement("img");im.src=ph;im.alt="";im.style.cssText="width:32px;height:32px;border-radius:50%;object-fit:cover";sv.appendChild(im)}
+  if(ph&&me){me.textContent="";me.style.background="transparent";me.style.overflow="hidden";var im2=document.createElement("img");im2.src=ph;im2.alt="Your account";im2.style.cssText="width:30px;height:30px;border-radius:50%;object-fit:cover;display:block";me.appendChild(im2)}
+}
+function photomenu(){
+  var old=$("photomenu");if(old)old.remove();
+  var rr=$("photorow").getBoundingClientRect();
+  var pm=document.createElement("div");pm.id="photomenu";
+  pm.innerHTML='<button type="button" id="pmcam">Take a photo</button><button type="button" id="pmgal">Choose from gallery</button>';
+  pm.style.left="24px";pm.style.bottom=(innerHeight-rr.top+10)+"px";
+  document.body.append(pm);
+  $("pmcam").onclick=function(){pm.remove();$("pcamf").click()};
+  $("pmgal").onclick=function(){pm.remove();$("pgalf").click()};
+  setTimeout(function(){document.addEventListener("click",function h(ev){if(!pm.contains(ev.target)){pm.remove();document.removeEventListener("click",h)}})},0);
+}
+$("photorow").onclick=photomenu;
+function savePhoto(file){
+  if(!file)return;
+  var fr=new FileReader();
+  fr.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var mx=320,w=img.width,h=img.height,sc=Math.min(1,mx/Math.max(w,h));
+      var c=document.createElement("canvas");c.width=Math.round(w*sc);c.height=Math.round(h*sc);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      try{localStorage.setItem("tejphoto",c.toDataURL("image/jpeg",0.85))}catch(e){}
+      applyPhoto();
+    };
+    img.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+$("pcamf").onchange=function(){savePhoto(this.files[0]);this.value=""};
+$("pgalf").onchange=function(){savePhoto(this.files[0]);this.value=""};
+applyPhoto();
 $("namerow").onclick=openAccount;
 $("logout").onclick=()=>{try{localStorage.removeItem("tejname");localStorage.removeItem("tejgoogle")}catch(e){}name=null;setName(null);setEl.hidden=true;$("hello").hidden=false};
 $("memclear").onclick=function(){
@@ -645,6 +725,7 @@ function maybeSetup(p){
     }
     $('sbname').value=String(p.name||p.email||'').trim();
     $('sbfor').textContent=p.email?String(p.email):'';
+    if(p.email&&typeof OWNER_EMAILS!=='undefined'&&OWNER_EMAILS.indexOf(String(p.email).toLowerCase())>=0){$('sbfor').innerHTML=esc2(p.email)+' '+TICK}
     return true;
   }catch(e){return false}
 }
