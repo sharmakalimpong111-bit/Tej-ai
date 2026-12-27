@@ -605,6 +605,23 @@ function memView(){
   });
 }
 </script>
+<script>
+function __tejApply(t){
+try{
+var b=t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+while(b.length%4)b+="=";
+var json=decodeURIComponent(atob(b).split("").map(function(c){return "%"+("00"+c.charCodeAt(0).toString(16)).slice(-2)}).join(""));
+var p=JSON.parse(json);
+var n=(p.name||p.email||"").trim();
+try{localStorage.setItem("tejname",n);localStorage.setItem("tejgoogle",JSON.stringify({email:p.email,picture:p.picture}))}catch(e){}
+try{if(typeof setName==="function")setName(n);var ne=document.getElementById("name");if(ne)ne.value=n;var he=document.getElementById("hello");if(he)he.hidden=true;}catch(e){}
+try{lastCred=t}catch(e){}
+try{if(typeof maybeSetup==="function")maybeSetup(p)}catch(e){}
+}catch(e){}
+}
+window.__tejLogin=function(t){try{__tejApply(decodeURIComponent(t))}catch(e){}}
+try{var __hm=(location.hash||"").match(/^#t=(.+)/);if(__hm){var __tk=__hm[1];window.addEventListener("load",function(){try{__tejApply(decodeURIComponent(__tk))}catch(e){}})}}catch(e){}
+</script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 function handleGoogleLogin(resp){
@@ -758,6 +775,7 @@ $("langrow").onclick=()=>{lang=lang==="auto"?"en":lang==="en"?"hi":"auto";try{lo
 <script>
 var lastCred=null,appLogin=false;
 try{appLogin=new URLSearchParams(location.search).get('applogin')==='1'}catch(e){appLogin=false}
+try{if(appLogin){sessionStorage.setItem('tejapplogin','1')}else{appLogin=sessionStorage.getItem('tejapplogin')==='1'}}catch(e){}
 var sbProfile=null;
 function maybeSetup(p){
   try{
@@ -808,6 +826,7 @@ $('sbskip').onclick=function(){$('setupbox').hidden=true;if(appLogin)sbReturn()}
 })();
 function sbReturn(){
   if(!lastCred)return;
+  try{sessionStorage.removeItem('tejapplogin')}catch(e){}
   try{location.href='tejai://login#t='+lastCred}catch(e){}
 }
 </script>
