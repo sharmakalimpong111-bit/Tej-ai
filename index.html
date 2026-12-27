@@ -71,6 +71,16 @@ form{position:sticky;bottom:0;z-index:20;width:100%;max-width:740px;margin:0 aut
 .row .round{width:36px;height:36px;flex:none}
 #send{background:var(--accent);color:#fff}
 #send:disabled{opacity:.45}
+#plus{color:var(--muted);font-size:22px}
+#plusmenu{position:fixed;bottom:84px;left:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column;gap:2px;z-index:40;min-width:176px}
+#plusmenu button{display:flex;align-items:center;gap:10px;border:none;background:transparent;padding:11px 12px;border-radius:10px;font:inherit;font-size:14px;text-align:left;color:var(--fg)}
+#plusmenu button:hover{background:var(--soft)}
+#attachrow{max-width:740px;margin:0 auto;padding:0 20px 4px;display:flex}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px 9px;font-size:13px;color:var(--fg);max-width:100%}
+.chip img{width:42px;height:42px;object-fit:cover;border-radius:8px;flex:none}
+.chip .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.chip button{border:none;background:transparent;font-size:14px;color:var(--muted);flex:none}
+.msg.user img.att{max-width:72%;border-radius:12px;display:block;margin-top:4px}
 #mic.rec{color:var(--accent);background:#e8f0fe}
 #mode{max-width:740px;margin:0 auto;padding:0 20px 6px;font-size:12.5px;color:var(--muted)}
 
@@ -176,12 +186,22 @@ button.srow:hover{background:var(--soft)}
 
 <form id="form">
 <div id="mode" hidden></div>
+<div id="attachrow" hidden></div>
+<div id="plusmenu" hidden>
+<button type="button" id="pcam">📷 Camera</button>
+<button type="button" id="pgal">🖼🖼 Gallery</button>
+<button type="button" id="pfile">📎 File (PDF)</button>
+</div>
 <div class="row">
+<button type="button" id="plus" class="round" aria-label="Add">+</button>
 <span id="modelchip" title="Current model">Kiran</span>
 <textarea id="box" rows="1" placeholder="Message Tej AI" aria-label="Your message"></textarea>
 <button type="button" id="mic" class="round" aria-label="Voice typing"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg></button>
 <button id="send" type="submit" class="round" aria-label="Send">➤</button>
 </div>
+<input type="file" id="fcam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fgal" accept="image/*" hidden>
+<input type="file" id="ffile" accept="application/pdf,.pdf" hidden>
 </form>
 
 <section id="settings" hidden>
@@ -294,7 +314,8 @@ try{
 const save=()=>{
   if(chat.turns.length&&!chats.includes(chat))chats.unshift(chat);
   chats=chats.filter(c=>c.turns.length).slice(0,30);
-  try{localStorage.setItem("tej",JSON.stringify(chats))}catch(e){}
+  const strip=()=>{for(let ci=chats.length-1;ci>=0;ci--){const ts=chats[ci].turns;for(let ti=ts.length-1;ti>=0;ti--){if(ts[ti]&&ts[ti].image){delete ts[ti].image;return true}}}return false};
+  try{let j=JSON.stringify(chats);while(j.length>2600000&&strip()){j=JSON.stringify(chats)}localStorage.setItem("tej",j)}catch(e){}
 };
 function fill(el,text){
   el.textContent="";
@@ -382,25 +403,50 @@ function drawer(open){
 }
 show(blank());
 const ready=window.claude?.use?window.claude.use("sample"):Promise.resolve(null);
+let attach=null;
+const arow=$("attachrow"),pmEl=$("plusmenu");
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]))}
+function setAttach(a){attach=a;if(!a){arow.hidden=true;arow.innerHTML="";return}
+ arow.hidden=false;
+ arow.innerHTML=(a.kind==="image"?'<span class="chip"><img src="'+a.dataUrl+'" alt=""><span class="cn">'+esc(a.name)+'</span>':'<span class="chip"><span class="cn">📄 '+esc(a.name)+(a.note?" · "+a.note:"")+'</span>')+'<button type="button" id="ax" aria-label="Remove">✕</button></span>';
+ $("ax").onclick=()=>setAttach(null)}
+function shrink(file){return new Promise((res,rej)=>{const img=new Image(),fr=new FileReader();fr.onload=()=>{img.onload=()=>{try{const M=900;let w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;if(!w||!h)throw 0;if(w>h&&w>M){h=Math.round(h*M/w);w=M}else if(h>=w&&h>M){w=Math.round(w*M/h);h=M}const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);res(c.toDataURL("image/jpeg",.72))}catch(e){rej(e)}};img.onerror=rej;img.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
+let pdfjsP=null;
+function loadPdfjs(){if(pdfjsP)return pdfjsP;pdfjsP=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";sc.onload=()=>{try{window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";res(window.pdfjsLib)}catch(e){rej(e)}};sc.onerror=rej;document.head.append(sc)});return pdfjsP}
+async function pdfText(file){const lib=await loadPdfjs();const buf=await file.arrayBuffer();const doc=await lib.getDocument({data:buf}).promise;let out="";const n=Math.min(doc.numPages,8);for(let i=1;i<=n;i++){try{const page=await doc.getPage(i);const tc=await page.getTextContent();out+=tc.items.map(t=>t.str).join(" ")+"\n"}catch(e){}if(out.length>7000)break}return out.slice(0,7000)}
+function pickImage(inp){inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.value="";if(!f)return;try{const d=await shrink(f);setAttach({kind:"image",name:f.name||"photo.jpg",dataUrl:d})}catch(e){}}}
+pickImage($("fcam"));pickImage($("fgal"));
+$("ffile").onchange=async()=>{const f=$("ffile").files&&$("ffile").files[0];$("ffile").value="";if(!f)return;setAttach({kind:"pdf",name:f.name,note:"reading..."});try{const t=await pdfText(f);setAttach({kind:"pdf",name:f.name,text:t})}catch(e){setAttach(null)}};
+$("plus").onclick=e=>{e.preventDefault();pmEl.hidden=!pmEl.hidden};
+document.addEventListener("pointerdown",e=>{if(!pmEl.hidden&&!pmEl.contains(e.target)&&!$("plus").contains(e.target))pmEl.hidden=true});
+$("pcam").onclick=()=>{pmEl.hidden=true;$("fcam").click()};
+$("pgal").onclick=()=>{pmEl.hidden=true;$("fgal").click()};
+$("pfile").onclick=()=>{pmEl.hidden=true;$("ffile").click()};
 async function ask(text){
-  if(ctl||!text)return;
+  const hasAtt=!!attach&&(attach.kind==="image"||(attach.kind==="pdf"&&attach.text));if(ctl||(!text&&!hasAtt))return;
   const mm=text.match(/^(?:remember this|remember|yaad rakho|याद रखो)\s*[:\-]?\s*(.{3,140})/i);
   if(mm){const f=mm[1].trim();mem.push(f);memSave();bubble("user",text);const ok=bubble("assistant","Saved. I will remember: "+f);turns.push({role:"user",content:text},{role:"assistant",content:ok.textContent});save();simpler();return}
   killStatus();log.querySelectorAll(".chiprow").forEach(b=>b.remove());stopSpeak();
   const mine=ctl=new AbortController();
   send.textContent="■";
-  bubble("user",text);
+  const ud=bubble("user",text);
+  if(hasAtt&&attach.kind==="image"){const im=document.createElement("img");im.className="att";im.alt="";im.src=attach.dataUrl;ud.append(im)}
   stEl=document.createElement("div");stEl.className="status";stEl.textContent="Thinking...";log.append(stEl);
   stTimer=setTimeout(()=>{if(stEl)stEl.textContent="Searching the web..."},2000);
   const out=bubble("assistant","",true);
   let started=false;
-  turns.push({role:"user",content:text});save();
+  let sendText=text;
+  if(hasAtt&&attach.kind==="pdf")sendText="[PDF file: "+attach.name+"]\n"+attach.text+"\n\n"+(text||"Read this PDF and answer.");
+  const um={role:"user",content:sendText};
+  if(hasAtt&&attach.kind==="image")um.image=attach.dataUrl;
+  turns.push(um);save();
+  setAttach(null);
   let answer="",note="",sources=[];
   try{
     const sample=await ready;
     if(!sample)throw{code:"unavailable"};
     const mctx=(mem.length?"\nFacts you remember about this user, told by the user earlier. Use them when relevant:\n- "+mem.join("\n- "):"")+"";
-    const r=await sample([{role:"user",content:RULES+(lang==="hi"?" Always answer in Hindi.":lang==="en"?" Always answer in English.":"")+mctx+(MODES[chat.mode]?" "+MODES[chat.mode][2]:"")},...turns.slice(-20).map(({role,content})=>({role,content}))],{webSearch:true,cache:false,signal:mine.signal,onText:({text})=>{
+    const r=await sample([{role:"user",content:RULES+(lang==="hi"?" Always answer in Hindi.":lang==="en"?" Always answer in English.":"")+mctx+(MODES[chat.mode]?" "+MODES[chat.mode][2]:"")},...turns.slice(-20).map(({role,content,image})=>image?{role,content,image}:{role,content})],{webSearch:true,cache:false,signal:mine.signal,onText:({text})=>{
       if(!started){started=true;killStatus()}
       const near=main.scrollHeight-main.scrollTop-main.clientHeight<80;
       fill(out,text);if(near)main.scrollTop=main.scrollHeight;
@@ -422,7 +468,7 @@ async function ask(text){
 $("form").onsubmit=e=>{
   e.preventDefault();
   if(ctl){ctl.abort();return}
-  const t=box.value.trim();if(!t)return;box.value="";box.style.height="";ask(t);
+  const t=box.value.trim();if(!t&&!attach)return;box.value="";box.style.height="";ask(t);
 };
 box.oninput=()=>{box.style.height="";box.style.height=box.scrollHeight+2+"px"};
 document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{show(blank(b.dataset.m));drawer(false);const st=document.getElementById("settings");if(st)st.hidden=true;box.focus()});
