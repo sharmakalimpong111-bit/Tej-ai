@@ -98,7 +98,7 @@ form{position:sticky;bottom:0;z-index:20;width:100%;max-width:740px;margin:0 aut
 #drawer{position:fixed;top:0;left:0;bottom:0;width:min(85vw,330px);background:var(--card);z-index:31;display:flex;flex-direction:column;padding:12px 12px calc(12px + env(safe-area-inset-bottom));overflow-y:auto;gap:4px}
 #drawer #close{align-self:flex-end;width:34px;height:34px;border-radius:50%}
 #drawer h2{font-size:17px;font-weight:600;margin:2px 6px 10px;letter-spacing:-.2px}
-#drawer input,#hello input,#settings input{width:100%;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;font:inherit;color:var(--fg)}
+#drawer input,#hello input,#settings input,#profile input{width:100%;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;font:inherit;color:var(--fg)}
 .navlist{display:flex;flex-direction:column;gap:2px}
 .navlist button{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600}
 .navlist button svg{width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -125,6 +125,17 @@ form{position:sticky;bottom:0;z-index:20;width:100%;max-width:740px;margin:0 aut
 #namelogin{display:flex;flex-direction:column;gap:12px;width:min(320px,88vw);margin-top:14px}
 
 #settings{position:fixed;inset:0;z-index:45;background:var(--bg);overflow-y:auto}
+#profile{position:fixed;inset:0;z-index:44;background:var(--bg);overflow-y:auto}
+.phead{display:flex;flex-direction:column;align-items:center;gap:6px;padding:20px 0 16px}
+.pava{width:88px;height:88px;border-radius:50%;background:var(--accent);color:#fff;font-size:34px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+#pnameline{display:flex;align-items:center;gap:7px;margin-top:4px}
+#pname{font-size:24px;font-weight:700}
+.pmut{color:var(--muted);font-size:14px}
+#planrow{display:flex;align-items:center;gap:12px;padding:16px;background:linear-gradient(90deg,#f7f0e4,#f2e6d0);border:1px solid var(--line);border-radius:16px;margin-bottom:16px;cursor:pointer}
+#planrow:active{filter:brightness(.97)}
+.ptitle{font-size:20px;font-weight:700}
+#planrow .chev{margin-left:auto;background:rgba(0,0,0,.06);width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}
+#pticks{display:inline-flex;align-items:center}
 .shead{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(255,255,255,.9);backdrop-filter:blur(10px)}
 .shead strong{font-size:17px;font-weight:600;flex:1;text-align:center;margin-right:46px}
 .sbody{max-width:720px;margin:0 auto;padding:8px 16px calc(30px + env(safe-area-inset-bottom))}
@@ -228,9 +239,16 @@ button.srow:hover{background:var(--soft)}
 <input type="file" id="ffile" accept="application/pdf,.pdf" hidden>
 </form>
 
-<section id="settings" hidden>
-<header class="shead"><button id="sback" type="button" class="round" aria-label="Back">←</button><strong>Settings</strong></header>
+<!-- profile screen -->
+<section id="profile" hidden>
+<header class="shead"><button id="pback" type="button" class="round" aria-label="Back">←</button><strong>Profile</strong></header>
 <div class="sbody">
+<div class="phead">
+<span id="pava" class="pava">TE</span>
+<div id="pnameline"><strong id="pname">Guest</strong><span id="pticks"></span></div>
+<div id="pemail" class="pmut"></div>
+</div>
+<div class="card">
 <div class="card">
 <button id="acctrow" type="button" class="srow"><span id="savatar" class="ava">🙂</span><span class="slab">Account</span><span id="sname" class="sval"></span><span class="chev">›</span></button>
 <button id="namerow" type="button" class="srow bline"><span class="ic">✎</span><span class="slab">Change name</span><span class="chev">›</span></button>
@@ -241,9 +259,21 @@ button.srow:hover{background:var(--soft)}
 <input id="rename" type="text" placeholder="Your name" maxlength="24" aria-label="Your name">
 <button id="renamesave" type="button" class="go">Save name</button>
 </div>
-<button id="logout" type="button" class="srow bline"><span class="ic">⎋</span><span class="slab">Logout</span></button>
 </div>
+<div id="planrow" role="button" tabindex="0"><div><span class="ptitle">OG Tej</span><br><span class="pmut">View your plan</span></div><span class="chev">›</span></div>
 <div class="card">
+<button id="psetrow" type="button" class="srow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5"/><path d="M12 18.5V21"/><path d="M3 12h2.5"/><path d="M18.5 12H21"/><path d="M5.6 5.6l1.8 1.8"/><path d="M16.6 16.6l1.8 1.8"/><path d="M18.4 5.6l-1.8 1.8"/><path d="M7.4 16.6l-1.8 1.8"/></svg><span class="slab">Settings</span><span class="chev">›</span></button>
+</div>
+</div>
+</section>
+<section id="settings" hidden>
+<header class="shead"><button id="sback" type="button" class="round" aria-label="Back">←</button><strong>Settings</strong></header>
+<div class="sbody">
+<div class="card">
+<button id="logout" type="button" class="srow"><span class="ic">⎋</span><span class="slab" id="logoutlab">Log out</span><span class="chev">›</span></button>
+<button id="feedback" type="button" class="srow bline"><span class="ic">✉</span><span class="slab">Feedback</span><span class="chev">›</span></button>
+</div>
+<div class="card" style="display:none">
 <div class="srow"><span class="ic">✧</span><span class="slab"><strong style="font-weight:600">Customize Tej AI</strong><br><span style="font-size:12.5px;color:var(--muted)">Modes, writing and more</span></span></div>
 <button type="button" class="srow bline" data-m="mission"><span class="ic">✦</span><span class="slab">Learn something</span><span class="chev">›</span></button>
 <button type="button" class="srow bline" data-m="pupil"><span class="ic">◎</span><span class="slab">Teach Tej</span><span class="chev">›</span></button>
@@ -251,10 +281,10 @@ button.srow:hover{background:var(--soft)}
 <button type="button" class="srow bline" data-m="future"><span class="ic">◷</span><span class="slab">Future me</span><span class="chev">›</span></button>
 <button type="button" class="srow bline" data-w><span class="ic">✎</span><span class="slab">Write or edit</span><span class="chev">›</span></button>
 </div>
-<div class="card">
+<div class="card" style="display:none">
 <button id="langrow" type="button" class="srow"><span class="ic">⇄</span><span class="slab">Language</span><span id="langval" class="sval">Auto</span></button>
 </div>
-<div class="card">
+<div class="card" style="display:none">
 <button id="auto" type="button" class="srow"><span class="ic">♪</span><span class="slab">Auto-speak</span><span class="chev">›</span></button>
 <div class="bline pad">
 <strong class="cap">Tej memory</strong>
@@ -262,10 +292,10 @@ button.srow:hover{background:var(--soft)}
 <button id="memclear" type="button" class="go">Clear all memories</button>
 </div>
 </div>
-<div class="card">
+<div class="card" style="display:none">
 <button id="clearchats" type="button" class="srow"><span class="ic">⌫</span><span class="slab">Clear all chats</span></button>
 </div>
-<div class="card">
+<div class="card" style="display:none">
 <div class="srow"><span class="slab">Tej AI</span><span class="sval">v1.12</span></div>
 <div class="srow bline"><span class="slab">Developed by Anmol Sharma</span></div>
 </div>
@@ -548,6 +578,7 @@ function setName(n){
   $("me").textContent=n?n.slice(0,2).toUpperCase():"🙂";
   const sv=document.getElementById("savatar");if(sv)sv.textContent=n?n.slice(0,2).toUpperCase():"🙂";
   const sn=document.getElementById("sname");if(sn)sn.textContent=n||"Guest";
+  const pn2=document.getElementById("pname");if(pn2)pn2.textContent=n||"Guest";
 }
 let name=null;
 try{name=localStorage.getItem("tejname")}catch(e){}
@@ -590,7 +621,9 @@ function handleGoogleLogin(resp){
 
 <script>
 var OWNER_EMAILS=["sharmakalimpong111@gmail.com","anmolsharmaaa838@gmail.com"];
-var TICK='<svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px" aria-label="Owner account"><circle cx="12" cy="12" r="11" fill="#1a73e8"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var SEAL="<path d="M12.00 1.00 A4.21 4.21 0 0 1 19.78 4.22 A4.21 4.21 0 0 1 23.00 12.00 A4.21 4.21 0 0 1 19.78 19.78 A4.21 4.21 0 0 1 12.00 23.00 A4.21 4.21 0 0 1 4.22 19.78 A4.21 4.21 0 0 1 1.00 12.00 A4.21 4.21 0 0 1 4.22 4.22 A4.21 4.21 0 0 1 12.00 1.00 Z" fill="#1a73e8"/><path d="M7.1 12.3l3.2 3.2 6.6-6.9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>";
+var TICK='<svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px" aria-label="Owner account">'+SEAL+'</svg>';
+var BIGTICK='<svg viewBox="0 0 24 24" style="width:24px;height:24px;flex:none" aria-label="Verified developer account">'+SEAL+'</svg>';
 function ownerTick(){try{var g=JSON.parse(localStorage.getItem("tejgoogle")||"null");return !!(g&&g.email&&OWNER_EMAILS.indexOf(String(g.email).toLowerCase())>=0)}catch(e){return false}}
 function esc2(v){return String(v).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function ownerTickUI(){try{var sn=$("sname");if(sn&&ownerTick()&&!sn.dataset.tick){sn.insertAdjacentHTML("afterend",TICK);sn.dataset.tick="1"}}catch(e){}}
@@ -599,6 +632,21 @@ function ownerTickUI(){try{var sn=$("sname");if(sn&&ownerTick()&&!sn.dataset.tic
 <script>
 const setEl=$("settings");
 function openSettings(){drawer(false);setEl.hidden=false;memView();ownerTickUI();applyPhoto();}
+const profEl=$("profile");
+function renderProfile(){
+  try{
+    var em="";
+    try{var gg=JSON.parse(localStorage.getItem("tejgoogle")||"null");if(gg&&gg.email)em=gg.email}catch(e){}
+    var pn=$("pname");if(pn)pn.textContent=name||"Guest";
+    var pe=$("pemail");if(pe)pe.textContent=em||"Not signed in";
+    var tk=$("pticks");if(tk)tk.innerHTML=ownerTick()?BIGTICK:"";
+    var lo=$("logout");if(lo)lo.textContent=((name||em)?"Log out":"Log in");
+  }catch(e){}
+}
+function openProfile(){drawer(false);profEl.hidden=false;renderProfile();applyPhoto();}
+$("pback").onclick=()=>{profEl.hidden=true};
+$("psetrow").onclick=()=>{openSettings()};
+$("planrow").onclick=()=>{toastMsg("OG Tej — आपका plan")};
 function openDotmenu(){
   const old=$("dotmenu");if(old){old.remove();return}
   const g=$("gear"),r=g.getBoundingClientRect();
@@ -607,7 +655,7 @@ function openDotmenu(){
   p.style.left=Math.min(Math.max(12,r.left),Math.max(12,innerWidth-182))+"px";
   p.style.bottom=(innerHeight-r.top+10)+"px";
   document.body.append(p);
-  $("dmprof").onclick=()=>{p.remove()};
+  $("dmprof").onclick=()=>{p.remove();openProfile()};
   $("dmset").onclick=()=>{p.remove();openSettings()};
   setTimeout(()=>{document.addEventListener("click",function h(ev){if(!p.contains(ev.target)&&ev.target!==g){p.remove();document.removeEventListener("click",h)}})},0);
 }
@@ -623,6 +671,7 @@ function applyPhoto(){
   var sv=$("savatar"),me=$("me");
   if(ph&&sv){sv.textContent="";sv.style.background="transparent";var im=document.createElement("img");im.src=ph;im.alt="";im.style.cssText="width:32px;height:32px;border-radius:50%;object-fit:cover";sv.appendChild(im)}
   if(ph&&me){me.textContent="";me.style.background="transparent";me.style.overflow="hidden";var im2=document.createElement("img");im2.src=ph;im2.alt="Your account";im2.style.cssText="width:30px;height:30px;border-radius:50%;object-fit:cover;display:block";me.appendChild(im2)}
+  var pa=$("pava");if(pa){pa.textContent="";pa.style.background="";if(ph){pa.style.background="transparent";var im3=document.createElement("img");im3.src=ph;im3.alt="";im3.style.cssText="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block";pa.appendChild(im3)}else{pa.textContent=(name?name.slice(0,2):"TE").toUpperCase()}}
 }
 function photomenu(){
   var old=$("photomenu");if(old)old.remove();
@@ -656,7 +705,8 @@ $("pcamf").onchange=function(){savePhoto(this.files[0]);this.value=""};
 $("pgalf").onchange=function(){savePhoto(this.files[0]);this.value=""};
 applyPhoto();
 $("namerow").onclick=openAccount;
-$("logout").onclick=()=>{try{localStorage.removeItem("tejname");localStorage.removeItem("tejgoogle")}catch(e){}name=null;setName(null);setEl.hidden=true;$("hello").hidden=false};
+$("logout").onclick=()=>{var g=null;try{g=JSON.parse(localStorage.getItem("tejgoogle")||"null")}catch(e){}if(name||g){try{localStorage.removeItem("tejname");localStorage.removeItem("tejgoogle")}catch(e){}name=null;setName(null);setEl.hidden=true;$("hello").hidden=false;if(typeof renderProfile==="function")renderProfile()}else{setEl.hidden=true;drawer(false);$("hello").hidden=false}};
+$("feedback").onclick=()=>{setEl.hidden=true;toastMsg("Feedback जल्द ही आ रहा है")};
 $("memclear").onclick=function(){
   if(this.dataset.arm!=="1"){this.dataset.arm="1";this.textContent="Tap again to clear";setTimeout(()=>{this.dataset.arm="";this.textContent="Clear all memories"},2600);return}
   this.dataset.arm="";mem=[];memSave();memView();this.textContent="Cleared";setTimeout(()=>this.textContent="Clear all memories",2000);
