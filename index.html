@@ -621,7 +621,7 @@ function handleGoogleLogin(resp){
 
 <script>
 var OWNER_EMAILS=["sharmakalimpong111@gmail.com","anmolsharmaaa838@gmail.com"];
-var SEAL="<path d="M12.00 1.00 A4.21 4.21 0 0 1 19.78 4.22 A4.21 4.21 0 0 1 23.00 12.00 A4.21 4.21 0 0 1 19.78 19.78 A4.21 4.21 0 0 1 12.00 23.00 A4.21 4.21 0 0 1 4.22 19.78 A4.21 4.21 0 0 1 1.00 12.00 A4.21 4.21 0 0 1 4.22 4.22 A4.21 4.21 0 0 1 12.00 1.00 Z" fill="#1a73e8"/><path d="M7.1 12.3l3.2 3.2 6.6-6.9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>";
+var SEAL='<path d="M12.00 1.00 A4.21 4.21 0 0 1 19.78 4.22 A4.21 4.21 0 0 1 23.00 12.00 A4.21 4.21 0 0 1 19.78 19.78 A4.21 4.21 0 0 1 12.00 23.00 A4.21 4.21 0 0 1 4.22 19.78 A4.21 4.21 0 0 1 1.00 12.00 A4.21 4.21 0 0 1 4.22 4.22 A4.21 4.21 0 0 1 12.00 1.00 Z" fill="#1a73e8"/><path d="M7.1 12.3l3.2 3.2 6.6-6.9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
 var TICK='<svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px" aria-label="Owner account">'+SEAL+'</svg>';
 var BIGTICK='<svg viewBox="0 0 24 24" style="width:24px;height:24px;flex:none" aria-label="Verified developer account">'+SEAL+'</svg>';
 function ownerTick(){try{var g=JSON.parse(localStorage.getItem("tejgoogle")||"null");return !!(g&&g.email&&OWNER_EMAILS.indexOf(String(g.email).toLowerCase())>=0)}catch(e){return false}}
